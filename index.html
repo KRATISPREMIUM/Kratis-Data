@@ -155,13 +155,77 @@ body{background:#060606;color:#fff;display:flex;min-height:100vh}
 .list-item{background:#0a0a0a;border:1px solid #151515;border-radius:12px;padding:10px;margin-top:8px;font-size:12px}
 @media(max-width:900px){.sidebar{transform:translateX(-100%)}.main{margin-left:0}.hero{grid-template-columns:1fr}}
 body{background:#050505}
-
-.flameName{margin-top:6px;font-size:13px;font-weight:900;letter-spacing:1px;color:#FFD700}
-
-  
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(255,45,0,.18),transparent 55%),radial-gradient(ellipse at 80% 20%,rgba(255,107,0,.14),transparent 55%);pointer-events:none;z-index:0}
+.flameName{margin-top:6px;font-size:13px;font-weight:900;letter-spacing:1px;background:linear-gradient(90deg,#FFD700,#FF6B00,#FF2D00,#FFD700);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:flameMove 2s linear infinite,flicker 1.2s ease-in-out infinite}
+@keyframes flameMove{to{background-position:200% center}}
+@keyframes flicker{0%,100%{filter:drop-shadow(0 0 4px #ff6b00);transform:scale(1)}50%{filter:drop-shadow(0 0 10px #ffb300);transform:scale(1.04)}}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:
+radial-gradient(1px 1px at 12% 22%,#fff,transparent),
+radial-gradient(1px 1px at 28% 68%,#FFD700,transparent),
+radial-gradient(2px 2px at 44% 14%,#fff,transparent),
+radial-gradient(1px 1px at 61% 82%,#FF6B00,transparent),
+radial-gradient(2px 2px at 73% 33%,#FFD700,transparent),
+radial-gradient(1px 1px at 86% 57%,#fff,transparent),
+radial-gradient(1px 1px at 8% 88%,#FFD700,transparent),
+radial-gradient(2px 2px at 52% 48%,#fff,transparent),
+radial-gradient(1px 1px at 94% 12%,#FF6B00,transparent),
+radial-gradient(1px 1px at 35% 92%,#fff,transparent);
+animation:twinkle 3s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.4}to{opacity:1}}
 .main,.sidebar{position:relative;z-index:1}
+.fireFloat{position:fixed;bottom:-20px;width:6px;height:6px;border-radius:50%;background:#FF6B00;box-shadow:0 0 12px #FF2D00,0 0 20px #FFD700;pointer-events:none;z-index:0;animation:rise 7s linear infinite}
+@keyframes rise{0%{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}100%{transform:translateY(-110vh) translateX(40px);opacity:0}}
+ /* BURNING FIRE TEXT */
+.logo{
+  color:#ff6a00 !important;
+  text-shadow:0 0 5px #ff4500,0 0 15px #ff4500,0 0 30px #ff8c00,0 0 50px #ffa500;
+  animation:fireBurn 1.2s infinite alternate;
+  position:relative;
+}
+@keyframes fireBurn{
+  0%{text-shadow:0 0 5px #ff4500,0 0 15px #ff4500,0 0 30px #ff8c00}
+  50%{text-shadow:0 0 8px #ff6500,0 0 25px #ff4500,0 0 45px #ff8c00,0 0 70px #ffd700}
+  100%{text-shadow:0 0 5px #ff4500,0 0 20px #ff8c00,0 0 40px #ff4500}
+}
+/* FUMING SMOKE */
+.logo::after{
+  content:"💨";
+  position:absolute;
+  right:-18px;
+  top:-10px;
+  font-size:14px;
+  animation:smokeUp 2s infinite;
+}
+@keyframes smokeUp{
+  0%{transform:translateY(0) scale(0.8);opacity:0.9}
+  100%{transform:translateY(-22px) scale(1.4);opacity:0}
+}
 
- .card:hover{box-shadow:0 0 18px #ff4500,0 0 35px #ff8c00;transform:translateY(-3px)}
+/* SOLAR SYSTEM BACKGROUND */
+body{
+  background:
+    radial-gradient(circle at 85% 15%, #ffd700 0%, #ff8c00 4%, transparent 7%),
+    radial-gradient(circle at 75% 25%, #f5f5dc 0%, #d3d3d3 2%, transparent 4%),
+    radial-gradient(circle at 15% 80%, #ff6347 0%, #b22222 2.5%, transparent 5%),
+    radial-gradient(circle at 90% 75%, #87ceeb 0%, #4682b4 2%, transparent 4%),
+    radial-gradient(circle at 25% 20%, #dda0dd 0%, #9370db 1.8%, transparent 3.5%),
+    radial-gradient(circle at 55% 90%, #f0e68c 0%, #bdb76b 1.5%, transparent 3%),
+    radial-gradient(1px 1px at 10% 30%, white, transparent),
+    radial-gradient(1px 1px at 30% 70%, white, transparent),
+    radial-gradient(1.5px 1.5px at 50% 40%, white, transparent),
+    radial-gradient(1px 1px at 70% 60%, white, transparent),
+    radial-gradient(1.5px 1.5px at 90% 40%, white, transparent),
+    radial-gradient(1px 1px at 40% 10%, white, transparent),
+    radial-gradient(1px 1px at 60% 85%, white, transparent),
+    linear-gradient(180deg,#0a0a1a 0%,#1a0a0a 50%,#2a1503 100%) !important;
+  background-attachment:fixed;
+} 
+/* LEVEL1 SHOOTING STAR + ROTATE */
+.shoot{position:fixed;width:90px;height:2px;background:linear-gradient(90deg,white,transparent);top:12%;left:-100px;transform:rotate(-25deg);animation:shoot 6s infinite;z-index:1;pointer-events:none}
+@keyframes shoot{0%{left:-100px;opacity:0}5%{opacity:1}15%{left:110%;opacity:0}100%{left:110%;opacity:0}}
+.planetSpin{animation:spinSlow 18s linear infinite}
+@keyframes spinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.card:hover{box-shadow:0 0 18px #ff4500,0 0 35px #ff8c00;transform:translateY(-3px)}
 .card{transition:.3s}  
 body{padding-top:38px}
 /* PHONE FIX */
@@ -205,16 +269,10 @@ body{padding-top:38px}
 @media(max-width:380px){
   .grid{grid-template-columns:1fr}
 } 
-
-/* CLEAN BACKGROUND - planets + fire removed */
-body{background:#060606 !important;background-image:none !important;}
-body::before,body::after{display:none !important;content:none !important;}
-.logo{color:#FFD700 !important;text-shadow:none !important;animation:none !important;}
-.logo::after{display:none !important;content:none !important;}
 </style>
 </head>
 <body>
- 
+ <div class="shoot"></div><div class="shoot" style="animation-delay:2.5s;top:28%"></div>
 <div id="flashBar" style="background:linear-gradient(90deg,#ff4500,#ffd700);color:#000;padding:10px;text-align:center;font-weight:bold;font-size:15px;position:fixed;top:0;left:0;right:0;height:38px;display:flex;align-items:center;justify-content:center;z-index:9999;width:100%">🔥 FLASH SALE ENDS IN <span id="countdown">02:00:00</span> - ALL BUNDLES HOT!</div>
 <button onclick="document.getElementById('spinBox').style.display='block'" style="position:fixed;right:15px;bottom:15px;z-index:99;background:#ffd700;border:none;padding:14px;border-radius:50%;font-size:22px;cursor:pointer">🎡</button>
 <div id="spinBox" style="display:none;position:fixed;right:15px;bottom:80px;z-index:99;background:#111;border:2px solid #ffd700;padding:15px;border-radius:14px;color:#fff;text-align:center;width:220px">
@@ -222,7 +280,7 @@ body::before,body::after{display:none !important;content:none !important;}
 <button onclick="spinWin()" style="background:#ffd700;padding:10px;width:100%;border:none;border-radius:8px;font-weight:bold">SPIN NOW</button>
 <button onclick="this.parentElement.style.display='none'" style="margin-top:8px;background:#333;color:#fff;padding:6px;width:100%;border:none;border-radius:8px">Close</button>
 </div> 
- 
+ <div class="fireFloat" style="left:5%;animation-delay:0s"></div><div class="fireFloat" style="left:11%;animation-delay:1.2s"></div><div class="fireFloat" style="left:17%;animation-delay:2.4s"></div><div class="fireFloat" style="left:23%;animation-delay:.6s"></div><div class="fireFloat" style="left:29%;animation-delay:1.8s"></div><div class="fireFloat" style="left:35%;animation-delay:3s"></div><div class="fireFloat" style="left:41%;animation-delay:.9s"></div><div class="fireFloat" style="left:47%;animation-delay:2.1s"></div><div class="fireFloat" style="left:53%;animation-delay:.3s"></div><div class="fireFloat" style="left:59%;animation-delay:1.5s"></div><div class="fireFloat" style="left:65%;animation-delay:2.7s"></div><div class="fireFloat" style="left:71%;animation-delay:.7s"></div><div class="fireFloat" style="left:77%;animation-delay:1.9s"></div><div class="fireFloat" style="left:83%;animation-delay:3.2s"></div><div class="fireFloat" style="left:89%;animation-delay:1s"></div><div class="fireFloat" style="left:95%;animation-delay:2.5s"></div>
 <div class="sidebar">
 <div class="logo-area"><img src="logo.png"><div><b>KRATIS PREMIUM<br><span style="color:#FFD700">DATA.COM</span></b>
  <div class="logo" style="display:flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:18px">🔥</span> KRATIS DATA.COM <span style="font-size:18px">🔥</span></div>
@@ -671,6 +729,7 @@ setTimeout(loadUtility, 1000);
   
 </section>
 <div id="view-vouchers" class="view hidden"><h3>🎓 Vouchers — WASSCE & BECE</h3><div class="tabs"><button class="active" onclick="filterVoucher('all',this)">All Vouchers</button><button onclick="filterVoucher('WASSCE',this)">WASSCE</button><button onclick="filterVoucher('BECE',this)">BECE</button></div><div id="grid-vouchers" class="grid"></div></div>
+
 
 <div id="view-afa" class="view hidden">
 <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:15px;max-width:900px;">
@@ -1441,142 +1500,238 @@ updateTierUI();
 </script>
 <script>
 // RESTORE YOUR ORIGINAL MENU FUNCTION - DO NOT DELETE!
-function scrollToId(id){
-  const el=document.getElementById(id);
-  if(el) el.scrollIntoView({behavior:'smooth'});
-}
-function changeTheme(v){
-  localStorage.setItem('kratis_theme',v);
-  if(v==='light'){
-    document.body.style.background='#f5f5f5';
-    document.body.style.color='#111';
-  } else if(v==='midnight'){
-    document.body.style.background='#020617';
-    document.body.style.color='#fff';
-  } else {
-    document.body.style.background='#060606';
-    document.body.style.color='#fff';
+function go(view){
+  document.querySelectorAll('[id^="view-"]').forEach(el=>el.classList.add('hidden'));
+  document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
+ const target = document.getElementById('view-'+view);
+if(target){ target.classList.remove('hidden'); }
+const btn = document.querySelector('[onclick="go(\''+view+'\')"]');
+if(btn){ btn.classList.add('active'); }
+window.scrollTo(0,0);
+if(view==='myreports'){ if(typeof renderMyReports === 'function') renderMyReports(); }
+
+  if(view==='ghana_gb'){
+    if(typeof renderProducts === 'function') renderProducts('GHANA_GB');
+    if(typeof filterGB === 'function') filterGB('all');
   }
-  notify('🎨 Theme changed to '+v);
-}
-function changeFontSize(v){
-  document.body.style.fontSize=v;
-  localStorage.setItem('kratis_fontsize',v);
-}
-function saveSettings(){
-  notify('✅ Settings Saved!');
-  const btn=document.getElementById('saveSettingsBtn');
-  if(btn){ btn.innerText='✅ Saved!'; setTimeout(()=>{btn.innerText='💾 Save Changes';},2000); }
-}
-function checkECGReceipts(){
-  const meter=document.getElementById('checkMeter')?.value.trim();
-  const box=document.getElementById('ecgReceipts');
-  if(!meter){ alert('Enter Meter Number'); return; }
-  if(!box) return;
-  const list=ORDERS.filter(o=>o.cat==='ECG' && String(o.recipient||'').includes(meter));
-  if(!list.length){
-    box.innerHTML='<div style="padding:12px;background:#fff3cd;border-radius:8px;margin-top:10px;font-size:13px">No receipts found for meter <b>'+meter+'</b> on this phone. Check History for ECG orders.</div>';
-    return;
+  if(view==='ecg'){
+    if(typeof renderProducts === 'function') renderProducts('ECG');
   }
-  box.innerHTML=list.slice().reverse().map(o=>`<div style="background:#f8f8f8;padding:12px;border-radius:10px;margin-top:10px;font-size:13px"><b>${o.id}</b> • ${o.name}<br>Status: ${o.status}<br>Amount: GHS ${o.amount} • ${o.date}<br><button onclick="window.print()" style="margin-top:8px;background:#111;color:#fff;border:none;padding:8px 14px;border-radius:8px">Print / Download Receipt</button></div>`).join('');
+  if(view==='vouchers'){
+    if(typeof renderProducts === 'function') renderProducts('VOUCHER');
+  }
+  if(view==='gift' && window.loadGiftCards) setTimeout(loadGiftCards,200);
+  if(view==='utility' && window.loadUtility) setTimeout(loadUtility,200);
+  if(view==='intl' && window.showIntl) setTimeout(()=>showIntl('airtime'),200);
+  if(view==='referral' && typeof renderReferral==='function') renderReferral();
+  if(view==='history' && typeof renderHistory==='function') setTimeout(()=>renderHistory('mtn'),100);
 }
-// ECG Buy - Meter + Amount
-function openECGBuy(){
-  const meter=document.getElementById('ecgMeter')?.value.trim();
-  const amt=parseFloat(document.getElementById('ecgAmount')?.value);
-  if(!meter || !amt){ alert('Enter Meter Number and Amount'); return; }
-  CUR=PRODUCTS.find(p=>p.id==='ecg_50');
-  document.getElementById('buyTitle').innerText='ECG Prepaid - GHS '+amt;
-  document.getElementById('buyMeta').innerText='ECG • Meter: '+meter;
-  document.getElementById('buyPay').innerText='GHS '+amt.toFixed(2);
-  document.getElementById('buyTier').innerText=TIER;
-  document.getElementById('buyBal').innerText=convert(WALLET);
-  document.getElementById('buyRecipient').value=meter;
-  document.getElementById('buyModal').style.display='flex';
-}
-// Init theme
-(function(){
-  const th=localStorage.getItem('kratis_theme');
-  if(th) changeTheme(th);
-  const fs=localStorage.getItem('kratis_fontsize');
-  if(fs) document.body.style.fontSize=fs;
-})();
 </script>
-
-<!-- REPORT MODAL -->
-<div id="reportModal" class="modal"><div class="modal-box">
-<h3>🚨 Report Issue</h3>
-<p id="reportOrderInfo" style="font-size:12px;color:#666;margin:8px 0"></p>
-<label style="font-size:12px">Status:</label>
-<select id="reportDelivered" class="input">
-<option>Not Delivered</option>
-<option>Delivered but Wrong</option>
-<option>Delivered</option>
-<option>Delayed</option>
-</select>
-<textarea id="reportMsg" class="input" placeholder="Describe the problem..." style="height:90px"></textarea>
-<input type="file" id="reportImg" accept="image/*" class="input">
-<img id="reportImgPrev" style="display:none;width:100%;border-radius:10px;margin-top:8px">
-<div style="display:flex;gap:8px;margin-top:12px">
-<button onclick="closeReport()" style="flex:1;background:#222;color:#fff;border-radius:12px;padding:12px;border:1px solid #333">Cancel</button>
-<button onclick="submitReport()" style="flex:1;background:#c00;color:#fff;border-radius:12px;padding:12px;font-weight:900;border:none">Send Report</button>
-</div>
-</div></div>
-
-<!-- NOTIFICATION POPUP -->
-<div id="notifPop" style="display:none;position:fixed;top:70px;right:12px;z-index:9999;background:#111;border:1px solid #FFD700;padding:14px;border-radius:12px;color:#fff;max-width:320px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5)"></div>
-<div id="notifBox" style="display:none;position:fixed;top:70px;right:12px;z-index:9999;background:#111;border:1px solid #333;padding:14px;border-radius:12px;color:#fff;max-width:340px;max-height:400px;overflow:auto;font-size:13px"></div>
-
-<!-- BOTTOM NAV -->
-<div class="bottom-nav">
-<button onclick="go('dashboard')">🏠<span>Home</span></button>
-<button onclick="go('ghana_gb')">📶<span>Ghana GB</span></button>
-<button onclick="go('wallet')">💰<span>Wallet</span></button>
-<button onclick="go('history')">📜<span>History</span></button>
-<button onclick="go('settings')">⚙️<span>Settings</span></button>
-</div>
-<!-- DEPOSIT MODAL -->
-<div id="depositModal" class="modal">
-<div class="modal-box">
-<h3>💰 Top-Up Wallet</h3>
-<p style="font-size:12px;color:#666">Choose method, enter amount, then confirm.</p>
-<select id="depMethod" class="input">
-<option>MTN MoMo</option>
-<option>Telecel Cash</option>
-<option>AirtelTigo Money</option>
-<option>Bank Transfer</option>
-</select>
-<input id="depAmount" type="number" class="input" placeholder="Amount (GHS)">
-<input id="depPhone" class="input" placeholder="Your MoMo Number">
-<div style="display:flex;gap:8px;margin-top:12px">
-<button onclick="closeM('depositModal')" style="flex:1;background:#eee;border-radius:12px;padding:12px;border:none">Cancel</button>
-<button onclick="confirmDeposit()" style="flex:1;background:#111;color:#FFD700;border-radius:12px;padding:12px;font-weight:900;border:none">Continue</button>
-</div>
-<p id="depNote" style="font-size:11px;color:#888;margin-top:10px;text-align:center">You will be redirected to WhatsApp to complete payment. Your wallet updates after CEO confirms.</p>
-</div>
-</div>
-
-<!-- AGENT APPLY MODAL / SECTION IS INSIDE SETTINGS VIEW -->
 <script>
-// Final safety: close any modal when clicking outside
-document.addEventListener('click', function(e){
-  if(e.target.classList && e.target.classList.contains('modal')){
-    e.target.style.display='none';
-  }
-});
-// Final safety: ensure dashboard shows on load
-window.addEventListener('load', function(){
-  try{
-    if(typeof renderAll==='function') renderAll();
-    if(typeof updateTierUI==='function') updateTierUI();
-  }catch(err){ console.log('Load render:', err); }
-});
-// Service Worker - offline cache (optional, safe)
-if('serviceWorker' in navigator){
-  // Disabled by default to avoid stale cache issues on GitHub Pages
-  // navigator.serviceWorker.register('sw.js').catch(()=>{});
+let histType='mtn';
+function getOrders(){return getMyOrders();}
+function renderHistory(t){
+ histType=t; let box=document.getElementById('historyBox'); if(!box)return;
+ let orders=getOrders();
+ if(!orders.length){orders=[{id:'ORD-246814',size:'Airtime GHS 3',to:'0558119607',net:'MTN',status:'Delivered',amt:3,bal:'GHS 1.10'},{id:'ORD-188981',size:'Airtime GHS 1',to:'0558228524',net:'MTN',status:'Delivered',amt:1,bal:'GHS 4.07'},{id:'ORD-182753',size:'Airtime GHS 3',to:'0558119607',net:'MTN',status:'Cancelled',amt:3,bal:'GHS 5.06'}];}
+ let f=orders;
+ if(t==='mtn')f=orders.filter(o=>String(o.size||o.name||'').includes('MTN')&&!String(o.id||'').startsWith('DEP-'));
+ if(t==='at')f=orders.filter(o=>String(o.size||o.name||'').includes('AirtelTigo')||(o.net||'').includes('AT'));
+ if(t==='telecel')f=orders.filter(o=>String(o.size||o.name||'').includes('Telecel'));
+ if(t==='refunds')f=orders.filter(o=>o.status==='Cancelled');
+let spent=f.reduce((a,b)=>a+(parseFloat(b.amt||b.amount||b.price)||0),0);let gbdata=f.reduce((a,b)=>{let m=String(b.size||b.name||'').match(/(\d+(?:\.\d+)?)\s*GB/i);return a+(m?parseFloat(m[1]):0)},0);
+ let head={mtn:'MTN Order History',at:'AirtelTigo Order History',telecel:'Telecel Order History',all:'All Orders',refunds:'Refund History',deposits:'Deposit History',afa:'AFA Registration History',vouchers:'Voucher Purchases'}[t];
+ if(t==='deposits'){box.innerHTML=`<h3 style="color:#fff">${head}</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0"><div style="background:#052e16;padding:14px;border-radius:12px"><b style="color:#22c55e;font-size:22px">3</b><br><small style="color:#aaa">Total Deposits</small></div><div style="background:#111827;padding:14px;border-radius:12px"><b style="color:#fff;font-size:22px">0</b><br><small style="color:#aaa">Recent</small></div><div style="background:#052e16;padding:14px;border-radius:12px"><b style="color:#22c55e;font-size:22px">GHS 239.93</b><br><small style="color:#aaa">Total Amount</small></div><div style="background:#2e1065;padding:14px;border-radius:12px"><b style="color:#a78bfa;font-size:22px">GHS 79.98</b><br><small style="color:#aaa">Avg. per Deposit</small></div></div><table style="width:100%;color:#fff;font-size:13px"><tr style="color:#aaa"><th>Deposit ID</th><th>Amount</th><th>Method</th><th>Platform</th><th>Status</th></tr><tr><td>DEP-002225</td><td>GHS 80.00</td><td>Auto</td><td>paystack</td><td style="color:#22c55e">Credited</td></tr><tr><td>DEP-000459</td><td>GHS 22.00</td><td>Auto</td><td>paystack</td><td style="color:#22c55e">Credited</td></tr><tr><td>DEP-000156</td><td>GHS 137.93</td><td>Manual</td><td>Admin Portal</td><td style="color:#22c55e">Credited</td></tr></table>`;return;}
+ if(t==='afa'){box.innerHTML=`<h3 style="color:#fff">${head}</h3><input placeholder="Name, phone, ID..." style="width:100%;padding:12px;border-radius:10px;background:#000;color:#fff;border:1px solid #333"><p style="color:#aaa;text-align:center;padding:30px">No AFA registrations found.<br><br><button onclick="go('intl')" style="background:#38bdf8;color:#000;border:0;padding:10px 18px;border-radius:999px;font-weight:800">Register Now</button></p>`;return;}
+ if(t==='vouchers'){box.innerHTML=`<h3 style="color:#fff">${head}</h3><p style="color:#aaa;text-align:center;padding:30px">No Purchases Yet<br>Once you purchase vouchers, they'll appear here.</p>`;return;}
+ let html=`<h3 style="color:#fff;margin:0 0 8px">${head}</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0"><div style="background:#1a1a1a;padding:14px;border-radius:12px"><b style="color:#facc15;font-size:22px">${f.length}</b><br><small style="color:#aaa">Total Orders</small></div><div style="background:#1a1a1a;padding:14px;border-radius:12px"><b style="color:#fff;font-size:22px">0</b><br><small style="color:#aaa">Recent Orders</small></div><div style="background:#1a1a1a;padding:14px;border-radius:12px"><b style="color:#22c55e;font-size:22px">GHS ${spent.toFixed(2)}</b><br><small style="color:#aaa">Total Spent</small></div><div style="background:#1a1a1a;padding:14px;border-radius:12px"><b style="color:#a78bfa;font-size:22px">${gbdata.toFixed(2)}GB</b><br><small style="color:#aaa">Total Data</small></div></div><input id="histSearch" onkeyup="filterHistory()" placeholder="Search by order ID, recipient..." style="width:100%;padding:12px;border-radius:10px;background:#000;color:#fff;border:1px solid #333;margin-bottom:10px"><div style="overflow:auto"><table style="width:100%;color:#fff;font-size:13px;border-collapse:collapse;min-width:700px"><tr style="color:#aaa;text-align:left"><th>Order ID</th><th>Size</th><th>Recipient</th><th>Network</th><th>Status</th><th>Amount</th><th>Bal After</th><th>Action</th></tr><tbody id="histBody">`;
+ if(!f.length){html+=`<tr><td colspan="7" style="text-align:center;padding:30px;color:#aaa">No orders found<br><br><button onclick="go('ghana_gb')" style="background:#38bdf8;color:#000;border:0;padding:10px 18px;border-radius:999px;font-weight:800">Purchase Bundle</button></td></tr>`;}else{f.forEach(o=>{html+=`<tr style="border-top:1px solid #222"><td>${o.id}</td><td>${o.size||o.name||'-'}</td><td>${o.to||o.recipient||o.phone||'-'}</td><td>${o.net||o.network||'-'}</td><td style="color:${o.status==='Delivered'?'#22c55e':'#ef4444'}">${o.status}</td><td>GHS ${o.amt||o.amount||o.price||0}</td><td>${o.bal!=null?(isNaN(o.bal)?o.bal:Number(o.bal).toFixed(2)):'-'}</td><td><button onclick="openReport('${o.id}','${(o.size||o.name||'').replace(/'/g,"")}', '${o.net||o.network||''}')" style="background:#dc2626;color:#fff;border:0;padding:7px 12px;border-radius:8px;font-weight:bold;cursor:pointer;white-space:nowrap">🚨 Report</button></td></tr>`;});}
+ html+=`</tbody></table></div><div style="color:#aaa;font-size:12px;margin-top:10px">Showing 1 to ${f.length} of ${f.length} entries</div>`;
+ box.innerHTML=html;
 }
+function filterHistory(){let q=document.getElementById('histSearch').value.toLowerCase();document.querySelectorAll('#histBody tr').forEach(r=>{r.style.display=r.innerText.toLowerCase().includes(q)?'':'none'});}
 </script>
+<script>
+ async function renderMyReports(){
+  const list = document.getElementById('myReportsList');
+  if(!list) return;
+  list.innerHTML = '<p>Loading...</p>';
+  try{
+    const email = localStorage.getItem('kratis_user_email') || '';
+    const snap = await db.collection('reports').where('userEmail','==',email).get();
+    if(snap.empty){ list.innerHTML = '<p>No reports yet.</p>'; return; }
+    let docs = snap.docs.map(d=>d.data());
+    docs.sort((a,b)=> new Date(b.date||0) - new Date(a.date||0));
+    list.innerHTML = docs.map(r => `
+      <div style="border:1px solid #ddd; padding:10px; margin:8px 0; border-radius:8px;">
+        <b>${r.orderId||''}</b> - ${r.product||''} - ${r.cat||''}<br>
+        <small>${r.date ? new Date(r.date).toLocaleString() : ''} | Status: ${r.status||'Pending'} | Delivered: ${r.delivered||''}</small><br>
+        ${r.msg||''}<br>
+        ${r.img ? `<img src="${r.img}" style="max-width:200px;margin-top:6px;border-radius:6px;">` : ''}
+        ${r.reply ? `<div style="background:#0f2a1a; padding:6px; margin-top:6px; color:#00ff88;">Reply: ${r.reply}</div>` : `<div style="color:#888;margin-top:6px;">Waiting for reply...</div>`}
+      </div>
+    `).join('');
+  }catch(e){
+    list.innerHTML = '<p>Error loading reports: '+e.message+'</p>';
+    console.error(e);
+  }
+}
+function saveRealOrder(size,to,net,amt,status){
+ try{
+  let orders=JSON.parse(localStorage.getItem('kratis_orders')||'[]');
+  let bal=localStorage.getItem('kratis_wallet')||'GHS 0.00';
+  let id='ORD-'+Math.floor(100000+Math.random()*900000);
+  orders.unshift({id:id,size:size,to:to,net:net,status:status||'Delivered',amt:+amt,bal:bal});
+  localStorage.setItem('kratis_orders',JSON.stringify(orders.slice(0,100)));
+  console.log('Saved to History:',id);
+ }catch(e){}
+}
+function saveRealDeposit(amt,method,platform){
+ try{
+  let deps=JSON.parse(localStorage.getItem('kratis_deposits')||'[]');
+  let id='DEP-'+Math.floor(100000+Math.random()*900000);
+  deps.unshift({id:id,amt:+amt,method:method||'Auto',platform:platform||'paystack',status:'Credited'});
+  localStorage.setItem('kratis_deposits',JSON.stringify(deps));
+ }catch(e){}
+}
+  function scrollToId(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
+function changeTheme(v){localStorage.setItem('kritis_theme',v);markSettingsDirty();alert('Theme: '+v)}
+function changeFontSize(v){document.body.style.fontSize=v;markSettingsDirty()}
+function markSettingsDirty(){let b=document.getElementById('saveSettingsBtn');if(b)b.style.background='#166534'}
+document.addEventListener('change',e=>{if(e.target.classList?.contains('set-toggle'))markSettingsDirty()});
+function saveSettings(){alert('✅ Settings Saved Successfully!')}
+let ecgCardData = "";
+document.getElementById('ecgCard')?.addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(file){ const r = new FileReader(); r.onload = ()=> ecgCardData = r.result; r.readAsDataURL(file); }
+});
 
+function getECGOrders(){ return JSON.parse(localStorage.getItem('ecg_orders')||'[]'); }
+function saveECGOrders(o){ localStorage.setItem('ecg_orders', JSON.stringify(o)); renderECGManager(); }
+
+function submitECG(){
+  const meter = document.getElementById('ecgMeter').value.trim();
+  const name = document.getElementById('ecgName').value.trim();
+  const amount = document.getElementById('ecgAmount').value.trim();
+  const whatsapp = document.getElementById('ecgWhatsapp').value.trim();
+  const msg = document.getElementById('ecgMsg');
+  if(!meter || !amount || !whatsapp){ msg.style.color='red'; msg.textContent='Meter, Amount and WhatsApp be required!'; return; }
+  const orders = getECGOrders();
+  orders.push({id:Date.now(), meter, name, amount, whatsapp, card:ecgCardData, receipt:"", date:new Date().toLocaleString(), status:"Pending"});
+  saveECGOrders(orders);
+  msg.style.color='green'; msg.textContent='✅ Order submitted! Manager go purchase am soon. Check receipts below with your meter number.';
+  document.getElementById('ecgMeter').value=''; document.getElementById('ecgName').value=''; document.getElementById('ecgAmount').value=''; document.getElementById('ecgWhatsapp').value=''; ecgCardData="";
+}
+
+function checkECGReceipts(){
+  const meter = document.getElementById('checkMeter').value.trim();
+  const box = document.getElementById('ecgReceipts');
+  if(!meter){ box.innerHTML='<p style="color:red">Enter meter number</p>'; return; }
+  const list = getECGOrders().filter(o=>o.meter===meter);
+  if(list.length===0){ box.innerHTML='<p>No receipt yet for this meter. Order go show here after manager purchase am.</p>'; return; }
+  box.innerHTML = list.map(o=>`
+    <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin:10px 0">
+      <b>Meter:</b> ${o.meter} ${o.name?`(${o.name})`:''}<br>
+      <b>Amount:</b> GH₵${o.amount}<br>
+      <b>Date:</b> ${o.date}<br>
+      <b>Status:</b> ${o.status}<br>
+      ${o.receipt?`<a href="${o.receipt}" download="ECG-Receipt-${o.meter}.png"><img src="${o.receipt}" style="width:100%;border-radius:8px;margin-top:8px"></a><p style="font-size:12px">Tap image to download</p>`:'<p style="color:orange">⏳ Token receipt no ready yet</p>'}
+      <a href="https://wa.me/233${o.whatsapp.replace(/^0/,'')}" target="_blank" style="color:green;font-size:13px">Send / Get Receipt on WhatsApp</a>
+    </div>`).join('');
+}
+
+function renderECGManager(){
+  const box = document.getElementById('ecgManagerList'); if(!box) return;
+  const orders = getECGOrders();
+  box.innerHTML = orders.length===0 ? '<p>No orders yet</p>' : orders.map((o,i)=>`
+    <div style="border:1px solid #ddd;padding:10px;border-radius:8px;margin:8px 0;font-size:13px">
+      <b>${o.meter}</b> - GH₵${o.amount} - ${o.whatsapp} - ${o.status}<br>
+      ${o.card?`<img src="${o.card}" style="width:80px;border-radius:6px">`:''}
+      <input type="file" accept="image/*" onchange="uploadECGReceipt(${i}, this)">
+    </div>`).join('');
+}
+function uploadECGReceipt(i, input){
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = ()=>{ const orders=getECGOrders(); orders[i].receipt=r.result; orders[i].status='Completed'; saveECGOrders(orders); alert('Receipt uploaded! User fit download am now.'); };
+  r.readAsDataURL(file);
+}
+renderECGManager();</script>
+  <!-- REPORT MODAL -->
+<div id="reportModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;padding:15px;overflow:auto">
+  <div style="max-width:500px;margin:30px auto;background:#111;color:#fff;padding:20px;border-radius:12px;border:1px solid #FFD700">
+    <h3 style="color:#FFD700">🚨 Report This Order</h3>
+    <p id="reportOrderInfo" style="font-size:13px;color:#ccc"></p>
+    <label>Status *</label>
+    <select id="reportDelivered" style="width:100%;padding:10px;margin:5px 0 10px;background:#222;color:#fff;border:1px solid #444;border-radius:8px">
+      <option value="Delivered">Delivered</option>
+      <option value="Not Delivered">Not Delivered</option>
+    </select>
+    <label>Describe the problem *</label>
+    <textarea id="reportMsg" rows="4" placeholder="Type wetin happen..." style="width:100%;padding:10px;margin:5px 0 10px;background:#222;color:#fff;border:1px solid #444;border-radius:8px"></textarea>
+    <label>Attach Image (optional)</label>
+    <input type="file" id="reportImg" accept="image/*" style="width:100%;padding:8px;margin:5px 0 15px;background:#222;color:#fff;border-radius:8px">
+    <img id="reportImgPrev" style="display:none;width:100%;border-radius:8px;margin-bottom:10px">
+    <button onclick="submitReport()" style="width:100%;padding:12px;background:#c00;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer">Send Report</button>
+    <button onclick="closeReport()" style="width:100%;padding:10px;margin-top:8px;background:#333;color:#fff;border:none;border-radius:8px;cursor:pointer">Cancel</button>
+  </div>
+</div>
+<script>
+// SETTINGS FROM CEO (prices, countdown, commission)
+let KRATIS_SETTINGS = JSON.parse(localStorage.getItem('kratis_settings')||'{}');
+async function loadCEOSettings(){
+  try{
+    let snap = await db.collection('settings').doc('prices').get();
+    if(snap.exists){ KRATIS_SETTINGS = snap.data(); localStorage.setItem('kratis_settings',JSON.stringify(KRATIS_SETTINGS)); applyPrices(); }
+  }catch(e){}
+}
+function applyPrices(){
+  let ov = KRATIS_SETTINGS.overrides || {};
+  PRODUCTS.forEach(p=>{ if(ov[p.id]) p.prices = ov[p.id]; });
+  let p3 = KRATIS_SETTINGS.prices3 || {};
+  const catMap={INTL:['INTL','INTERNATIONAL'],GIFT:['GIFT'],UTILITY:['UTILITY'],ECG:['ECG'],VOUCHER:['VOUCHER','VOUCHERS'],AFA:['AFA']};
+  PRODUCTS.forEach(p=>{
+    for(let key in catMap){
+      if(catMap[key].some(c=>(p.cat||'').toUpperCase().includes(c)) && p3[key]){
+        let base = p.prices.USER;
+        p.prices.USER = +(base*(1-(p3[key].USER||0)/100)).toFixed(2);
+        p.prices.AGENT = +(base*(1-(p3[key].AGENT||0)/100)).toFixed(2);
+        p.prices.DEALER = +(base*(1-(p3[key].DEALER||0)/100)).toFixed(2);
+      }
+    }
+  });
+  renderAllProducts();
+}
+function renderAllProducts(){ try{renderDashboard();renderGB();}catch(e){} }
+// COUNTDOWN FROM CEO
+function startCountdown(){
+  let end = Date.now() + 2*60*60*1000;
+  if(KRATIS_SETTINGS.flashEnd){ let t=new Date(KRATIS_SETTINGS.flashEnd).getTime(); if(!isNaN(t) && t>Date.now()) end=t; }
+  setInterval(()=>{
+    let d=end-Date.now(); if(d<0) d=0;
+    let h=String(Math.floor(d/3600000)).padStart(2,'0'), m=String(Math.floor(d/60000)%60).padStart(2,'0'), s=String(Math.floor(d/1000)%60).padStart(2,'0');
+    let el=document.getElementById('countdown'); if(el) el.innerText=h+':'+m+':'+s;
+    let bar=document.getElementById('flashBar'); if(bar) bar.style.display='block';
+  },1000);
+}
+// SPIN WIN - 1 per day
+function spinWin(){
+  let today=new Date().toDateString();
+  if(localStorage.getItem('spinDay')===today){ document.getElementById('spinResult').innerText='Come back tomorrow!'; return; }
+  localStorage.setItem('spinDay',today);
+  let prizes=[0.5,1,1,2,0.5,5]; let win=prizes[Math.floor(Math.random()*prizes.length)];
+  setWallet(getWallet()+win);
+  document.getElementById('spinResult').innerText='🎉 You win '+win+' GHS! Wallet updated.';
+  alert('🎉 You win '+win+' GHS!');
+}
+// WHATSAPP SHARE + REORDER (inside makeCard Buy button area)
+function shareWA(name,price){ window.open('https://wa.me/?text='+encodeURIComponent('🔥 KRATIS DATA: '+name+' - '+price+' GHS. Buy here: '+location.href)); }
+function reorderLast(){
+  let my=getMyOrders(); if(!my.length){alert('Buy one bundle first');return;}
+  let last=my[my.length-1]; let p=PRODUCTS.find(x=>x.id===last.id||x.name===last.name);
+  if(p) openBuy(p.id); else alert('Last bundle: '+last.name);
+}
+loadCEOSettings(); startCountdown();
+</script>
 </body>
 </html>
