@@ -20,6 +20,7 @@ button.green{background:#00aa55;color:#fff}
 </style>
 </head>
 <body>
+<button onclick="openChatOverlay()" style="position:fixed;left:12px;bottom:12px;z-index:9994;background:#FFD700;border:none;padding:12px 16px;border-radius:30px;font-weight:900;cursor:pointer">💬 Chat Room</button>
 
 <h2>🚨 Complaint Manager</h2>
 <p style="color:#aaa;font-size:13px">All user Reports from index.html will show here. Reply here, user will see it in My Reports.</p>
@@ -150,6 +151,258 @@ async function delReport(id){
 }
 
 renderAll();
+</script>
+
+<div id="chatOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9995;overflow:auto;padding:10px"><div style="max-width:760px;margin:16px auto;background:#0a0a0a;border:1px solid #FFD700;border-radius:16px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="color:#FFD700">💬 Kratis Chat Room</b><button onclick="closeChatOverlay()" style="background:#ff3b3b;color:#fff;border:none;padding:8px 14px;border-radius:9px;font-weight:900;cursor:pointer">✕ Close</button></div>
+<div id="view-chatroom">
+  <h2 style="font-size:20px;margin:4px 0 2px">💬 Kratis Chat Room</h2>
+  <p style="color:#aaa;font-size:12px;margin-bottom:10px">Be kind. No links, no spam, no porn. Only ideas / info / pictures that help improve Kratis. CEO & Managers moderate.</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+    <button class="chatTabBtn" data-tab="rooms" onclick="chatShowTab('rooms')" style="background:#FFD700;color:#000;border:none;padding:9px 14px;border-radius:20px;font-weight:900;font-size:12px;cursor:pointer">💬 Rooms</button>
+    <button class="chatTabBtn" data-tab="status" onclick="chatShowTab('status')" style="background:#222;color:#fff;border:1px solid #333;padding:9px 14px;border-radius:20px;font-weight:700;font-size:12px;cursor:pointer">📸 Status</button>
+    <button class="chatTabBtn" data-tab="friends" onclick="chatShowTab('friends')" style="background:#222;color:#fff;border:1px solid #333;padding:9px 14px;border-radius:20px;font-weight:700;font-size:12px;cursor:pointer">👥 Friends / DMs</button>
+    <button class="chatTabBtn" data-tab="calls" onclick="chatShowTab('calls')" style="background:#222;color:#fff;border:1px solid #333;padding:9px 14px;border-radius:20px;font-weight:700;font-size:12px;cursor:pointer">📞 Calls</button>
+  </div>
+
+  <!-- ROOMS -->
+  <div id="chatTab-rooms">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <button onclick="chatOpenRoom('international')" style="text-align:left;background:#121212;border:2px solid #FFD700;border-radius:14px;padding:12px;cursor:pointer;color:#fff"><b>🌍 International Room</b><span style="display:block;color:#aaa;font-size:11px;margin-top:4px">Everyone: Users • Agents • Dealers • CEO • Managers</span><span id="roomCount-international" style="color:#FFD700;font-size:11px;font-weight:900"></span></button>
+      <button onclick="chatOpenRoom('managers')" style="text-align:left;background:#121212;border:1px solid #444;border-radius:14px;padding:12px;cursor:pointer;color:#fff"><b>🔒 Managers + CEO Only</b><span style="display:block;color:#aaa;font-size:11px;margin-top:4px">Private. CEO & Managers only.</span><span id="roomCount-managers" style="color:#FFD700;font-size:11px;font-weight:900"></span></button>
+    </div>
+    <div id="chatRoomBox" style="background:#0d0d0d;border:1px solid #222;border-radius:14px;padding:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b id="chatRoomTitle">🌍 International Room</b><span id="chatRoomLive" style="color:#25D366;font-size:11px;font-weight:900">● LIVE</span></div>
+      <div id="chatMsgs" style="height:280px;overflow:auto;margin:10px 0;display:flex;flex-direction:column;gap:8px"></div>
+      <div id="chatImgPreview" style="display:none;margin-bottom:6px"><img id="chatImgPrev" style="width:100%;max-height:140px;object-fit:cover;border-radius:10px"><button onclick="chatClearImg()" style="background:#333;color:#fff;border:none;padding:6px 10px;border-radius:8px;margin-top:4px;cursor:pointer">Remove picture</button></div>
+      <div style="display:flex;gap:6px"><label style="background:#222;color:#fff;border:1px solid #333;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:18px">📷<input type="file" accept="image/*" onchange="chatPickImg(this)" style="display:none"></label><input id="chatInput" placeholder="Type a helpful message... (no links)" style="flex:1;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:11px;font-size:14px;min-width:0"><button onclick="chatSend()" style="background:#FFD700;border:none;border-radius:10px;padding:0 16px;font-weight:900;cursor:pointer">Send</button></div>
+      <p style="color:#666;font-size:11px;margin-top:6px">Links, spam & porn words are blocked automatically. Pictures only — no links in pictures.</p>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div id="chatTab-status" style="display:none">
+    <div style="background:#121212;border:1px solid #222;border-radius:14px;padding:12px;margin-bottom:10px">
+      <b style="font-size:13px">📸 Post a Status <span style="color:#aaa;font-weight:400">(disappears after 24h)</span></b>
+      <textarea id="statusText" placeholder="Share an idea, update or win..." style="width:100%;margin-top:8px;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:10px;font-size:13px"></textarea>
+      <div style="display:flex;gap:6px;margin-top:8px"><label style="background:#222;color:#fff;border:1px solid #333;padding:9px 12px;border-radius:10px;cursor:pointer">📷 Add Picture<input type="file" accept="image/*" onchange="chatPickStatusImg(this)" style="display:none"></label><button onclick="chatPostStatus()" style="flex:1;background:#FFD700;border:none;border-radius:10px;padding:10px;font-weight:900;cursor:pointer">Post Status</button></div>
+      <img id="statusImgPrev" style="display:none;width:100%;border-radius:10px;margin-top:8px">
+    </div>
+    <div id="statusList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+
+  <!-- FRIENDS / DMs -->
+  <div id="chatTab-friends" style="display:none">
+    <div style="background:#121212;border:1px solid #222;border-radius:14px;padding:12px;margin-bottom:10px">
+      <b style="font-size:13px">👥 Chat a Referred Friend</b>
+      <p style="color:#aaa;font-size:12px;margin:6px 0">Your referred friends appear here. Or start a chat by name / email / phone.</p>
+      <div style="display:flex;gap:6px"><input id="dmNewName" placeholder="Friend name / email / phone" style="flex:1;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:10px;font-size:13px;min-width:0"><button onclick="chatStartDM()" style="background:#FFD700;border:none;border-radius:10px;padding:0 14px;font-weight:900;cursor:pointer">+ Chat</button></div>
+      <div id="dmList" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
+    </div>
+    <div id="dmBox" style="display:none;background:#0d0d0d;border:1px solid #222;border-radius:14px;padding:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b id="dmTitle">DM</b><span><button onclick="chatStartCall('voice')" style="background:#222;color:#fff;border:1px solid #333;padding:7px 10px;border-radius:9px;cursor:pointer">📞 Voice</button> <button onclick="chatStartCall('video')" style="background:#FFD700;border:none;padding:7px 10px;border-radius:9px;font-weight:900;cursor:pointer">📹 Video</button></span></div>
+      <div id="dmMsgs" style="height:220px;overflow:auto;margin:10px 0;display:flex;flex-direction:column;gap:8px"></div>
+      <div style="display:flex;gap:6px"><input id="dmInput" placeholder="Message your friend..." style="flex:1;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:10px;font-size:13px;min-width:0"><button onclick="chatSendDM()" style="background:#FFD700;border:none;border-radius:10px;padding:0 14px;font-weight:900;cursor:pointer">Send</button></div>
+    </div>
+  </div>
+
+  <!-- CALLS -->
+  <div id="chatTab-calls" style="display:none">
+    <div style="background:#121212;border:1px solid #222;border-radius:14px;padding:12px">
+      <b>📞 Voice / Video Call</b><p style="color:#aaa;font-size:12px;margin:6px 0">1-to-1 call with a friend, or a group call in a room. Share the Call Code — the other person enters the same code.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="chatStartCall('voice')" style="background:#222;color:#fff;border:1px solid #333;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer">📞 Start Voice Call</button><button onclick="chatStartCall('video')" style="background:#FFD700;border:none;padding:10px 14px;border-radius:10px;font-weight:900;cursor:pointer">📹 Start Video Call</button><button onclick="chatJoinCallPrompt()" style="background:#222;color:#fff;border:1px solid #333;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer">🔑 Join with Code</button></div>
+      <div id="callArea" style="display:none;margin-top:12px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><video id="callLocal" autoplay muted playsinline style="width:100%;background:#000;border-radius:12px;aspect-ratio:4/3;object-fit:cover"></video><video id="callRemote" autoplay playsinline style="width:100%;background:#000;border-radius:12px;aspect-ratio:4/3;object-fit:cover"></video></div><p style="font-size:12px;color:#aaa;margin-top:8px">Your Call Code: <b id="callCode" style="color:#FFD700;font-size:16px;letter-spacing:2px"></b> — share this code only with the person you want to call.</p><button onclick="chatEndCall()" style="width:100%;background:#ff3b3b;color:#fff;border:none;padding:11px;border-radius:10px;font-weight:900;cursor:pointer;margin-top:8px">❌ End Call</button></div>
+      <p style="color:#666;font-size:11px;margin-top:8px">Calls use your camera/mic only when you press Start. Browser will ask permission.</p>
+    </div>
+  </div>
+</div>
+
+
+</div></div>
+
+<script>
+/* ===== KRATIS CHAT ROOM - 2 rooms, Status, DMs, Calls | Firestore if available, local fallback ===== */
+var CHAT_WA='233558228524';
+function chatMe(){ try{ return {name: localStorage.getItem('kratis_name')||localStorage.getItem('kratis_logged_user')||'Guest', email: (localStorage.getItem('kratis_user_email')||localStorage.getItem('kratis_logged_user')||'guest'), role: (localStorage.getItem('kratis_role')||localStorage.getItem('userRole')||localStorage.getItem('kratis_tier')||'USER').toUpperCase()}; }catch(e){ return {name:'Guest',email:'guest',role:'USER'}; } }
+function chatIsManager(){ var m=chatMe(); if(['CEO','MANAGER','ADMIN','STAFF'].indexOf(m.role)!==-1) return true; try{ if(localStorage.getItem('kratis_is_manager')==='yes') return true; }catch(e){} if(/ceo|manager|admin|staff/i.test(m.email||'')) return true; return false; }
+function chatShowTab(t){ ['rooms','status','friends','calls'].forEach(function(x){ var el=document.getElementById('chatTab-'+x); if(el) el.style.display=(x===t?'block':'none'); }); document.querySelectorAll('.chatTabBtn').forEach(function(b){ var on=b.getAttribute('data-tab')===t; b.style.background=on?'#FFD700':'#222'; b.style.color=on?'#000':'#fff'; }); if(t==='status') chatRenderStatus(); if(t==='friends') chatRenderDMList(); }
+function chatOpenRoom(room){
+  if(room==='managers' && !chatIsManager()){
+    var code=prompt('🔒 Managers + CEO Only.\n\nManagers: enter your Manager Access Code.\nNot a manager? Tap Cancel and use the International Room.');
+    if(code && code.trim()==='KRATIS-MGR-2026'){ try{ localStorage.setItem('kratis_is_manager','yes'); }catch(e){} }
+    else { alert('This room is for CEO & Managers only.\n\nYou can still chat in the 🌍 International Room with everyone.'); room='international'; }
+  }
+  window._chatRoom=room;
+  document.getElementById('chatRoomTitle').textContent = room==='managers' ? '🔒 Managers + CEO Only' : '🌍 International Room';
+  chatLoadMsgs();
+}
+var _chatBanned=['porn','sex','xxx','pussy','dick','fuck','nude','naked','pornhub','xvideos'];
+function chatModerate(text){
+  if(!text) return {ok:false,why:'empty'};
+  var low=text.toLowerCase();
+  if(/https?:\/\/|www\.|\.com|\.net|\.org|\.io|\.me\/|bit\.ly|t\.me|wa\.me/.test(low)) return {ok:false,why:'links'};
+  for(var i=0;i<_chatBanned.length;i++){ if(low.indexOf(_chatBanned[i])!==-1) return {ok:false,why:'blocked-word'}; }
+  return {ok:true};
+}
+function chatSpamCheck(text){
+  try{ var h=JSON.parse(localStorage.getItem('kratis_chat_last')||'[]'); var now=Date.now();
+    h=h.filter(function(x){ return now-x.t<60000; });
+    if(h.length>=5) return false;
+    var same=h.filter(function(x){ return x.text===text; }).length; if(same>=2) return false;
+    h.push({text:text,t:now}); localStorage.setItem('kratis_chat_last',JSON.stringify(h)); return true;
+  }catch(e){ return true; }
+}
+function chatStoreKey(room){ return 'kratis_chat_'+room; }
+function chatLoadMsgs(){
+  var room=window._chatRoom||'international';
+  var box=document.getElementById('chatMsgs'); if(!box) return;
+  var local=[]; try{ local=JSON.parse(localStorage.getItem(chatStoreKey(room))||'[]'); }catch(e){}
+  chatRenderMsgs(local);
+  // Firestore live (if db exists)
+  try{ if(window.db && db.collection){ db.collection('kratis_chat').doc(room).collection('messages').orderBy('ts','asc').limit(50).onSnapshot(function(snap){ var arr=[]; snap.forEach(function(d){ arr.push(d.data()); }); if(arr.length){ localStorage.setItem(chatStoreKey(room), JSON.stringify(arr.slice(-50))); chatRenderMsgs(arr); } }); } }catch(e){}
+  try{ if(window.db && db.collection){ db.collection('kratis_chat').doc(room).collection('messages').orderBy('ts','desc').limit(1).get().then(function(snap){ document.getElementById('roomCount-'+room).textContent = snap.size+' messages'; }); } }catch(e){}
+}
+function chatRenderMsgs(list){
+  var box=document.getElementById('chatMsgs'); if(!box) return;
+  var me=chatMe();
+  box.innerHTML = list.length? list.map(function(m){
+    var mine=(m.email===me.email);
+    var isMgr=/CEO|MANAGER|ADMIN/i.test(m.role||'');
+    return '<div style="max-width:85%;align-self:'+(mine?'flex-end':'flex-start')+';background:'+(mine?'#FFD700':'#1c1c1c')+';color:'+(mine?'#000':'#eee')+';padding:8px 11px;border-radius:12px;font-size:13px">'
+      +'<b style="font-size:11px">'+(m.name||'Guest')+(isMgr?' 👑 CEO/Manager':'')+'</b><br>'+escapeHtml(m.text||'')
+      +(m.img?'<br><img src="'+m.img+'" style="width:100%;border-radius:8px;margin-top:6px">':'')
+      +'<span style="display:block;font-size:10px;opacity:.6;margin-top:4px">'+(m.time||'')+'</span></div>';
+  }).join('') : '<p style="color:#888;font-size:13px">No messages yet — say hi 👋 and share an idea to improve Kratis.</p>';
+  box.scrollTop=box.scrollHeight;
+}
+function escapeHtml(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function chatPickImg(inp){ var f=inp.files[0]; if(!f) return; if(f.size>1500000){ alert('Picture too big — please pick a smaller picture (under 1.5MB).'); return; } var r=new FileReader(); r.onload=function(){ window._chatImg=r.result; document.getElementById('chatImgPreview').style.display='block'; document.getElementById('chatImgPrev').src=r.result; }; r.readAsDataURL(f); }
+function chatClearImg(){ window._chatImg=null; document.getElementById('chatImgPreview').style.display='none'; }
+function chatSend(){
+  var inp=document.getElementById('chatInput'); var text=inp.value.trim(); var img=window._chatImg||null;
+  if(!text && !img) return;
+  if(text){ var mod=chatModerate(text); if(!mod.ok){ alert(mod.why==='links' ? '❌ Links are NOT allowed in Chat Room.\n\nShare ideas / info / pictures only — no links, no spam, no porn. This keeps everyone safe.' : '❌ That word / message is blocked.\n\nOnly helpful messages to improve Kratis please.'); return; } if(!chatSpamCheck(text)){ alert('⏳ Slow down — you are sending too fast / repeating the same message (anti-spam). Wait a little and try again.'); return; } }
+  var me=chatMe(); var room=window._chatRoom||'international';
+  var msg={name:me.name,email:me.email,role:me.role,text:text,img:img,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),ts:Date.now()};
+  var list=[]; try{ list=JSON.parse(localStorage.getItem(chatStoreKey(room))||'[]'); }catch(e){}
+  list.push(msg); localStorage.setItem(chatStoreKey(room), JSON.stringify(list.slice(-100)));
+  inp.value=''; chatClearImg(); chatRenderMsgs(list);
+  try{ if(window.db && db.collection){ db.collection('kratis_chat').doc(room).collection('messages').add(msg); } }catch(e){}
+}
+/* Status */
+function chatPickStatusImg(inp){ var f=inp.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ window._statusImg=r.result; var im=document.getElementById('statusImgPrev'); im.src=r.result; im.style.display='block'; }; r.readAsDataURL(f); }
+function chatPostStatus(){
+  var text=document.getElementById('statusText').value.trim(); var img=window._statusImg||null; if(!text && !img){ alert('Write something or add a picture for your Status.'); return; }
+  if(text){ var mod=chatModerate(text); if(!mod.ok){ alert('❌ Links / blocked words are not allowed in Status.'); return; } }
+  var me=chatMe(); var list=[]; try{ list=JSON.parse(localStorage.getItem('kratis_status')||'[]'); }catch(e){}
+  list.unshift({name:me.name,email:me.email,role:me.role,text:text,img:img,ts:Date.now()});
+  localStorage.setItem('kratis_status', JSON.stringify(list.slice(0,50)));
+  document.getElementById('statusText').value=''; window._statusImg=null; document.getElementById('statusImgPrev').style.display='none';
+  try{ if(window.db && db.collection){ db.collection('kratis_status').add({name:me.name,email:me.email,role:me.role,text:text,img:img,ts:Date.now()}); } }catch(e){}
+  chatRenderStatus(); alert('✅ Status posted! It will disappear after 24 hours.');
+}
+function chatRenderStatus(){
+  var box=document.getElementById('statusList'); if(!box) return;
+  var list=[]; try{ list=JSON.parse(localStorage.getItem('kratis_status')||'[]'); }catch(e){}
+  var now=Date.now(); list=list.filter(function(x){ return now-x.ts < 24*3600*1000; });
+  localStorage.setItem('kratis_status', JSON.stringify(list));
+  // CEO / Manager status first
+  list.sort(function(a,b){ var am=/CEO|MANAGER/i.test(a.role||'')?0:1; var bm=/CEO|MANAGER/i.test(b.role||'')?0:1; return am-bm || b.ts-a.ts; });
+  box.innerHTML = list.length? list.map(function(x){
+    var hrs=Math.max(0,Math.round((24*3600*1000-(now-x.ts))/3600000));
+    return '<div style="background:#121212;border:1px solid '+( /CEO|MANAGER/i.test(x.role||'') ? '#FFD700' : '#222')+';border-radius:14px;padding:12px"><b>'+escapeHtml(x.name)+( /CEO|MANAGER/i.test(x.role||'') ? ' 👑 CEO/Manager • Official' : '')+'</b> <span style="color:#888;font-size:11px">• disappears in ~'+hrs+'h</span><p style="font-size:13px;margin-top:6px;white-space:pre-wrap">'+escapeHtml(x.text||'')+'</p>'+(x.img?'<img src="'+x.img+'" style="width:100%;border-radius:10px;margin-top:6px">':'')+'</div>';
+  }).join('') : '<p style="color:#888;font-size:13px">No Status yet. Be the first to post an idea or update!</p>';
+}
+/* DMs - referred friends */
+function chatFriends(){
+  var arr=[];
+  try{ var refs=JSON.parse(localStorage.getItem('kratis_referrals')||'[]'); refs.forEach(function(r){ arr.push(typeof r==='string'?r:(r.name||r.email||r.phone||'')); }); }catch(e){}
+  try{ var users=JSON.parse(localStorage.getItem('kratis_users')||'{}'); Object.keys(users).forEach(function(em){ if(em!==(chatMe().email)) arr.push(users[em].name||em); }); }catch(e){}
+  // de-duplicate, max 20
+  return arr.filter(function(v,i,a){ return v && a.indexOf(v)===i; }).slice(0,20);
+}
+function chatRenderDMList(){
+  var box=document.getElementById('dmList'); if(!box) return;
+  var friends=chatFriends();
+  box.innerHTML = friends.length? friends.map(function(f){ return '<button onclick="chatOpenDM(\''+escapeHtml(f).replace(/'/g,"\\'")+'\')" style="text-align:left;background:#1c1c1c;border:1px solid #2a2a2a;color:#fff;padding:10px;border-radius:10px;cursor:pointer">👤 '+escapeHtml(f)+' <span style="color:#FFD700;float:right">Chat →</span></button>'; }).join('') : '<p style="color:#888;font-size:12px">No referred friends found yet. Type a name / email / phone above to start a chat.</p>';
+}
+function chatOpenDM(name){
+  window._dmWith=name; document.getElementById('dmBox').style.display='block'; document.getElementById('dmTitle').textContent='💬 '+name;
+  chatRenderDMs();
+}
+function chatStartDM(){
+  var n=document.getElementById('dmNewName').value.trim(); if(!n){ alert('Type a friend name / email / phone first.'); return; }
+  document.getElementById('dmNewName').value=''; chatOpenDM(n); chatRenderDMList();
+}
+function chatDMKey(name){ return 'kratis_dm_'+(chatMe().email||'guest')+'_'+name; }
+function chatRenderDMs(){
+  var box=document.getElementById('dmMsgs'); if(!box) return;
+  var list=[]; try{ list=JSON.parse(localStorage.getItem(chatDMKey(window._dmWith||''))||'[]'); }catch(e){}
+  box.innerHTML = list.length? list.map(function(m){ return '<div style="max-width:85%;align-self:'+(m.mine?'flex-end':'flex-start')+';background:'+(m.mine?'#FFD700':'#1c1c1c')+';color:'+(m.mine?'#000':'#eee')+';padding:8px 11px;border-radius:12px;font-size:13px">'+escapeHtml(m.text)+'</div>'; }).join('') : '<p style="color:#888;font-size:12px">Say hi to '+(window._dmWith||'your friend')+' 👋</p>';
+  box.scrollTop=box.scrollHeight;
+}
+function chatSendDM(){
+  var inp=document.getElementById('dmInput'); var text=inp.value.trim(); if(!text || !window._dmWith) return;
+  var mod=chatModerate(text); if(!mod.ok){ alert('❌ Links / blocked words are not allowed in DMs.'); return; }
+  var key=chatDMKey(window._dmWith); var list=[]; try{ list=JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){}
+  list.push({text:text,mine:true,ts:Date.now()}); localStorage.setItem(key, JSON.stringify(list.slice(-100)));
+  inp.value=''; chatRenderDMs();
+  try{ if(window.db && db.collection){ db.collection('kratis_dms').add({from:chatMe().email,to:window._dmWith,text:text,ts:Date.now()}); } }catch(e){}
+}
+/* Calls - WebRTC via Firestore signalling, local preview fallback */
+var _callPC=null, _callStream=null, _callCode=null;
+function chatJoinCallPrompt(){ var c=prompt('Enter Call Code (ask your friend for it):'); if(c) chatJoinCall(c.trim().toUpperCase()); }
+function chatStartCall(kind){
+  chatShowTab('calls');
+  var code=Math.random().toString(36).slice(2,7).toUpperCase();
+  chatJoinCall(code, kind, true);
+}
+async function chatJoinCall(code, kind, isCaller){
+  _callCode=code; document.getElementById('callArea').style.display='block'; document.getElementById('callCode').textContent=code;
+  try{
+    var constraints={audio:true, video: (kind==='video' || isCaller && true)};
+    // voice call: no video unless caller chose video - keep simple: if kind is voice, video false
+    if(kind==='voice') constraints.video=false;
+    _callStream=await navigator.mediaDevices.getUserMedia(constraints);
+    document.getElementById('callLocal').srcObject=_callStream;
+  }catch(e){ alert('Could not access camera/mic. Please allow permission and try again.\n\n'+e.message); return; }
+  try{
+    if(window.db && db.collection){
+      var pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+      _callPC=pc;
+      _callStream.getTracks().forEach(function(t){ pc.addTrack(t,_callStream); });
+      pc.ontrack=function(ev){ document.getElementById('callRemote').srcObject=ev.streams[0]; };
+      var callRef=db.collection('kratis_calls').doc(code);
+      var candCol=callRef.collection(isCaller?'callerCand':'calleeCand');
+      pc.onicecandidate=function(ev){ if(ev.candidate) candCol.add(ev.candidate.toJSON()); };
+      if(isCaller){
+        var offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+        await callRef.set({offer:{type:offer.type,sdp:offer.sdp}, kind:kind||'video', ts:Date.now()});
+        callRef.onSnapshot(async function(snap){ var d=snap.data(); if(d && d.answer && !pc.currentRemoteDescription){ await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); } });
+        callRef.collection('calleeCand').onSnapshot(function(snap){ snap.docChanges().forEach(function(ch){ if(ch.type==='added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
+      } else {
+        var snap=await callRef.get(); var d=snap.data(); if(!d || !d.offer){ alert('No call found with that code. Ask your friend to Start Call and share the new code.'); return; }
+        await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+        var answer=await pc.createAnswer(); await pc.setLocalDescription(answer);
+        await callRef.update({answer:{type:answer.type,sdp:answer.sdp}});
+        callRef.collection('callerCand').onSnapshot(function(snap){ snap.docChanges().forEach(function(ch){ if(ch.type==='added') pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }); });
+      }
+    } else { alert('Call preview started (local only). For the other person to join, Firebase must be connected.'); }
+  }catch(e){ console.log('Call signalling failed, local preview only', e); }
+}
+function chatEndCall(){
+  try{ if(_callStream) _callStream.getTracks().forEach(function(t){ t.stop(); }); if(_callPC) _callPC.close(); }catch(e){}
+  document.getElementById('callArea').style.display='none';
+  document.getElementById('callLocal').srcObject=null; document.getElementById('callRemote').srcObject=null;
+}
+document.addEventListener('keydown', function(e){ if(e.key==='Enter' && document.activeElement && document.activeElement.id==='chatInput'){ chatSend(); } });
+chatOpenRoom('international');
+</script>
+
+<script>
+/* Manager pages: this device is a manager/CEO page, so Managers Room opens without code */
+try{ localStorage.setItem('kratis_is_manager','yes'); localStorage.setItem('kratis_role','MANAGER'); }catch(e){}
+function openChatOverlay(){ document.getElementById('chatOverlay').style.display='block'; try{ chatShowTab('rooms'); chatOpenRoom('managers'); }catch(e){} }
+function closeChatOverlay(){ document.getElementById('chatOverlay').style.display='none'; }
 </script>
 
 <!-- ============ KRATIS AI AGENT v2 - MULTILINGUAL, WhatsApp 233558228524 ============ -->
