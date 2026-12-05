@@ -54,12 +54,6 @@ button.main:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(255,200
 .footer{margin-top:26px;color:#e8c87a;font-size:13px;z-index:2;text-align:center}
 .conf{color:#777;font-size:11px;text-align:center;margin-top:10px;z-index:2}
 @media(max-width:600px){.g1{width:130px;height:130px;left:2%}.g3{width:95px;height:95px;right:3%}.g9{display:none}}
-@media(max-width:900px){
-  .box{width:100%;max-width:420px;padding:22px 16px}
-  input{font-size:16px !important;padding:13px 14px 13px 42px !important}
-  button.main{padding:15px;font-size:15px}
-  .row{font-size:12px}
-}
 </style>
 </head><body>
 
@@ -134,4 +128,110 @@ async function login(){
     window.location.href=ROLE_PAGE[role];
   }catch(e){ err.style.color='#ff6b6b'; err.innerText='❌ '+e.message; }
 }
-</script></body></html>
+</script>
+<!-- ============ KRATIS AI AGENT v2 - MULTILINGUAL, WhatsApp 233558228524 ============ -->
+<style>
+#aiFab{position:fixed;right:16px;bottom:16px;z-index:9990;width:58px;height:58px;border:none;border-radius:50%;background:linear-gradient(135deg,#FFD700,#FFC700);font-size:26px;cursor:pointer;box-shadow:0 8px 24px rgba(255,215,0,.45)}
+#aiFab span{position:absolute;top:-4px;right:-4px;background:#ff3b3b;color:#fff;font-size:10px;font-weight:900;padding:2px 6px;border-radius:20px}
+#aiPanel{display:none;position:fixed;right:16px;bottom:84px;z-index:9990;width:380px;max-width:calc(100vw - 24px);height:540px;max-height:calc(100vh - 110px);background:#111;border:1px solid #FFD700;border-radius:18px;overflow:hidden;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+#aiPanel.open{display:flex}
+#aiHead{background:linear-gradient(90deg,#FFD700,#FFC700);color:#000;padding:10px 12px}
+#aiHeadTop{display:flex;justify-content:space-between;align-items:center}
+#aiHead b{font-size:14px}
+#aiHead small{display:block;font-size:11px;font-weight:600;opacity:.7}
+#aiHead button{background:#000;color:#FFD700;border:none;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px}
+#aiLang{width:100%;margin-top:6px;background:#000;color:#FFD700;border:1px solid #000;border-radius:8px;padding:6px;font-size:12px;font-weight:700}
+#aiMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.aiMsg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.aiMsg.bot{background:#1c1c1c;color:#eee;border:1px solid #2a2a2a;border-bottom-left-radius:4px}
+.aiMsg.me{background:#FFD700;color:#000;margin-left:auto;border-bottom-right-radius:4px;font-weight:600}
+.aiCardBtn{display:inline-block;margin-top:8px;background:#FFD700;color:#000;border:none;padding:8px 12px;border-radius:9px;font-weight:900;font-size:12px;cursor:pointer}
+#aiChips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid #222}
+#aiChips button{background:#222;color:#FFD700;border:1px solid #333;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer}
+#aiForm{display:flex;gap:8px;padding:10px;border-top:1px solid #222}
+#aiForm input{flex:1;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:11px;font-size:14px;min-width:0}
+#aiForm button{background:#FFD700;border:none;border-radius:10px;padding:0 16px;font-weight:900;cursor:pointer}
+@media (max-width:600px){ #aiPanel{left:12px;right:12px;width:auto;height:72vh;bottom:84px} #aiFab{right:12px;bottom:12px} }
+</style>
+<button id="aiFab" onclick="toggleKratisAI()" title="Ask Kratis AI">🤖<span>AI</span></button>
+<div id="aiPanel">
+  <div id="aiHead"><div id="aiHeadTop"><div><b>🤖 Kratis AI Agent</b><small id="aiHeadSub">Online • Answers instantly</small></div><button onclick="toggleKratisAI()">×</button></div>
+  <select id="aiLang" onchange="aiSetLang(this.value)"></select></div>
+  <div id="aiMsgs"></div>
+  <div id="aiChips"><button data-q="wallet">💰</button><button data-q="cheap">📦</button><button data-q="orders">🧾</button><button data-q="topup">➕</button><button data-q="ecg">⚡</button></div>
+  <form id="aiForm" onsubmit="aiSend(event)"><input id="aiInput" placeholder="Ask in any language..." autocomplete="off"><button type="submit">Send</button></form>
+</div>
+<script>
+/* KRATIS AI - MULTILINGUAL v2 | WhatsApp: 233558228524 (0558228524) */
+var KRATIS_WA='233558228524';
+var AI_LANGS=[['en','English'],['fr','Français'],['es','Español'],['pt','Português'],['de','Deutsch'],['it','Italiano'],['nl','Nederlands'],['ar','العربية'],['zh','中文'],['hi','हिन्दी'],['sw','Kiswahili'],['ha','Hausa'],['yo','Yorùbá'],['ig','Igbo'],['tw','Twi'],['pcm','Pidgin'],['am','አማርኛ'],['ru','Русский'],['tr','Türkçe'],['ko','한국어'],['ja','日本語']];
+var AI_DICT={
+en:{greet:'Hi',help:'I can help you:',wallet:'Wallet',orders:'Orders',topup:'Top Up',ecg:'ECG',cheap:'Cheap Bundle',ask:'Ask me anything...',walletBal:'Your wallet balance is',noOrders:'You have no orders yet.',lastOrders:'Your last orders:',topupSteps:'To top up:\n1. Tap Top-up in the top bar\n2. Choose amount & pay\n3. Your wallet updates instantly',ecgSteps:'ECG Prepaid:\n1. Go to ECG Prepaid in the menu\n2. Enter meter number + amount\n3. Pay from wallet\n4. Your token / receipt shows after the manager confirms.',afaSteps:'AFA Registration: Go to AFA in the menu, fill your details and pay.',giftSteps:'Gift Cards: Go to Gift Cards, pick your card, pay from wallet.',best:'Here are the best matches for you:',buy:'Buy',human:'No problem — I will connect you to a human. Tap below and message us on WhatsApp.',fallback:'I can help with bundles, wallet, orders, top-up, ECG, AFA and gift cards.',try:'Try:',openPage:'Open',support:'Talk to Human on WhatsApp',total:'Total orders:'},
+fr:{greet:'Bonjour',help:'Je peux vous aider :',wallet:'Portefeuille',orders:'Commandes',topup:'Recharger',ecg:'ECG',cheap:'Forfait pas cher',ask:'Demandez-moi n\'importe quoi...',walletBal:'Le solde de votre portefeuille est',noOrders:'Vous n\'avez pas encore de commandes.',lastOrders:'Vos dernières commandes :',topupSteps:'Pour recharger :\n1. Appuyez sur Recharger\n2. Choisissez le montant et payez\n3. Votre portefeuille se met à jour instantanément',ecgSteps:'ECG prépayé :\n1. Allez dans ECG prépayé\n2. Entrez le numéro de compteur + montant\n3. Payez depuis le portefeuille',afaSteps:'Inscription AFA : Allez dans AFA, remplissez vos informations et payez.',giftSteps:'Cartes cadeaux : Allez dans Cartes cadeaux, choisissez votre carte et payez.',best:'Voici les meilleures offres pour vous :',buy:'Acheter',human:'Pas de problème — je vous connecte à un humain. Appuyez ci-dessous.',fallback:'Je peux aider avec forfaits, portefeuille, commandes, recharge, ECG, AFA et cartes cadeaux.',try:'Essayez :',openPage:'Ouvrir',support:'Parler à un humain sur WhatsApp',total:'Total des commandes :'},
+es:{greet:'Hola',help:'Puedo ayudarte con:',wallet:'Billetera',orders:'Pedidos',topup:'Recargar',ecg:'ECG',cheap:'Paquete barato',ask:'Pregúntame lo que sea...',walletBal:'El saldo de tu billetera es',noOrders:'Aún no tienes pedidos.',lastOrders:'Tus últimos pedidos:',topupSteps:'Para recargar:\n1. Toca Recargar\n2. Elige monto y paga\n3. Tu billetera se actualiza al instante',ecgSteps:'ECG prepago: Ve a ECG prepago, ingresa medidor + monto y paga.',afaSteps:'Registro AFA: Ve a AFA, completa tus datos y paga.',giftSteps:'Tarjetas regalo: Ve a Tarjetas regalo, elige tu tarjeta y paga.',best:'Aquí están las mejores opciones:',buy:'Comprar',human:'Sin problema — te conecto con un humano. Toca abajo.',fallback:'Puedo ayudar con paquetes, billetera, pedidos, recarga, ECG, AFA y tarjetas regalo.',try:'Prueba:',openPage:'Abrir',support:'Hablar con un humano en WhatsApp',total:'Total de pedidos:'},
+pt:{greet:'Olá',help:'Posso ajudar com:',wallet:'Carteira',orders:'Pedidos',topup:'Recarregar',ecg:'ECG',cheap:'Pacote barato',ask:'Pergunte qualquer coisa...',walletBal:'O saldo da sua carteira é',noOrders:'Você ainda não tem pedidos.',lastOrders:'Seus últimos pedidos:',topupSteps:'Para recarregar:\n1. Toque em Recarregar\n2. Escolha o valor e pague\n3. Sua carteira atualiza na hora',ecgSteps:'ECG pré-pago: Vá para ECG, digite medidor + valor e pague.',afaSteps:'Registro AFA: Vá para AFA, preencha seus dados e pague.',giftSteps:'Cartões presente: Vá para Cartões presente, escolha e pague.',best:'Aqui estão as melhores opções:',buy:'Comprar',human:'Sem problema — vou conectar você a um humano.',fallback:'Posso ajudar com pacotes, carteira, pedidos, recarga, ECG, AFA e cartões presente.',try:'Tente:',openPage:'Abrir',support:'Falar com humano no WhatsApp',total:'Total de pedidos:'},
+de:{greet:'Hallo',help:'Ich kann dir helfen mit:',wallet:'Guthaben',orders:'Bestellungen',topup:'Aufladen',ecg:'ECG',cheap:'Günstiges Paket',ask:'Frag mich irgendwas...',walletBal:'Dein Guthaben ist',noOrders:'Du hast noch keine Bestellungen.',lastOrders:'Deine letzten Bestellungen:',topupSteps:'Zum Aufladen:\n1. Tippe auf Aufladen\n2. Betrag wählen & bezahlen',ecgSteps:'ECG Prepaid: Gehe zu ECG, Zählernummer + Betrag eingeben und bezahlen.',afaSteps:'AFA: Gehe zu AFA, Daten ausfüllen und bezahlen.',giftSteps:'Geschenkkarten: Gehe zu Geschenkkarten und bezahle.',best:'Hier sind die besten Angebote:',buy:'Kaufen',human:'Kein Problem — ich verbinde dich mit einem Menschen.',fallback:'Ich helfe bei Paketen, Guthaben, Bestellungen, Aufladen, ECG, AFA und Geschenkkarten.',try:'Versuche:',openPage:'Öffnen',support:'Mit Mensch auf WhatsApp sprechen',total:'Bestellungen gesamt:'},
+ar:{greet:'مرحباً',help:'يمكنني مساعدتك في:',wallet:'المحفظة',orders:'الطلبات',topup:'شحن',ecg:'ECG',cheap:'باقة رخيصة',ask:'اسألني أي شيء...',walletBal:'رصيد محفظتك هو',noOrders:'ليس لديك طلبات بعد.',lastOrders:'آخر طلباتك:',topupSteps:'للشحن:\n1. اضغط شحن\n2. اختر المبلغ وادفع',ecgSteps:'ECG مسبق الدفع: اذهب إلى ECG وأدخل رقم العداد والمبلغ.',afaSteps:'تسجيل AFA: اذهب إلى AFA واملأ بياناتك وادفع.',giftSteps:'بطاقات الهدايا: اذهب إلى بطاقات الهدايا واختر وادفع.',best:'إليك أفضل الخيارات:',buy:'شراء',human:'لا مشكلة — سأوصلك بإنسان.',fallback:'يمكنني المساعدة في الباقات والمحفظة والطلبات والشحن وECG وAFA وبطاقات الهدايا.',try:'جرّب:',openPage:'فتح',support:'التحدث مع إنسان على واتساب',total:'إجمالي الطلبات:'},
+zh:{greet:'你好',help:'我可以帮你:',wallet:'钱包',orders:'订单',topup:'充值',ecg:'ECG',cheap:'便宜套餐',ask:'用任何语言提问...',walletBal:'你的钱包余额是',noOrders:'你还没有订单。',lastOrders:'你最近的订单:',topupSteps:'充值:\n1. 点击充值\n2. 选择金额并付款',ecgSteps:'ECG预付: 去ECG,输入电表号+金额并付款。',afaSteps:'AFA注册: 去AFA,填写信息并付款。',giftSteps:'礼品卡: 去礼品卡,选择并付款。',best:'最适合你的:',buy:'购买',human:'没问题 — 我帮你联系人工客服。',fallback:'我可以帮你查套餐、钱包、订单、充值、ECG、AFA和礼品卡。',try:'试试:',openPage:'打开',support:'在WhatsApp联系人工',total:'订单总数:'},
+hi:{greet:'नमस्ते',help:'मैं मदद कर सकता हूँ:',wallet:'वॉलेट',orders:'ऑर्डर',topup:'टॉप-अप',ecg:'ECG',cheap:'सस्ता पैक',ask:'कुछ भी पूछें...',walletBal:'आपके वॉलेट का बैलेंस है',noOrders:'आपके पास अभी कोई ऑर्डर नहीं है।',lastOrders:'आपके आखिरी ऑर्डर:',topupSteps:'टॉप-अप के लिए:\n1. टॉप-अप दबाएं\n2. राशि चुनें और भुगतान करें',ecgSteps:'ECG प्रीपेड: ECG में जाएं, मीटर नंबर + राशि डालें।',afaSteps:'AFA: AFA में जाएं, विवरण भरें और भुगतान करें।',giftSteps:'गिफ्ट कार्ड: गिफ्ट कार्ड में जाएं और भुगतान करें।',best:'आपके लिए सबसे अच्छे विकल्प:',buy:'खरीदें',human:'कोई बात नहीं — मैं आपको इंसान से जोड़ता हूँ।',fallback:'मैं बंडल, वॉलेट, ऑर्डर, टॉप-अप, ECG, AFA और गिफ्ट कार्ड में मदद कर सकता हूँ।',try:'आज़माएं:',openPage:'खोलें',support:'WhatsApp पर इंसान से बात करें',total:'कुल ऑर्डर:'},
+sw:{greet:'Habari',help:'Ninaweza kukusaidia na:',wallet:'Mkoba',orders:'Maagizo',topup:'Kujaza',ecg:'ECG',cheap:'Kifurushi cha bei nafuu',ask:'Niulize chochote...',walletBal:'Salio lako la mkoba ni',noOrders:'Huna maagizo bado.',lastOrders:'Maagizo yako ya mwisho:',topupSteps:'Kujaza:\n1. Bonyeza Kujaza\n2. Chagua kiasi na ulipe',ecgSteps:'ECG: Nenda ECG, weka namba ya mita + kiasi na ulipe.',afaSteps:'AFA: Nenda AFA, jaza taarifa zako na ulipe.',giftSteps:'Kadi za zawadi: Nenda Kadi za Zawadi na ulipe.',best:'Hizi ndizo chaguo bora kwako:',buy:'Nunua',human:'Hakuna shida — nitakuunganisha na binadamu.',fallback:'Ninaweza kusaidia na vifurushi, mkoba, maagizo, kujaza, ECG, AFA na kadi za zawadi.',try:'Jaribu:',openPage:'Fungua',support:'Ongea na binadamu WhatsApp',total:'Jumla ya maagizo:'},
+tw:{greet:'Maakye',help:'Metumi wo:',wallet:'Sika',orders:'Nhyiamu',topup:'Fa sika gu mu',ecg:'ECG',cheap:'Bundle a ɛyɛ cheap',ask:'Bisa me biribiara...',walletBal:'Wo sika a ɛwɔ wo wallet mu ne',noOrders:'Wonni nhyiamu biara.',lastOrders:'Wo nhyiamu a etwa to:',topupSteps:'Sɛ wopɛ sɛ wofa sika gu mu:\n1. Pia Top-up\n2. Paw sika dodoɔ na tua',ecgSteps:'ECG: Kɔ ECG, fa meter number + sika hyɛ mu na tua.',afaSteps:'AFA: Kɔ AFA, hyɛ wo nsɛm mu na tua.',giftSteps:'Gift Cards: Kɔ Gift Cards, paw wo card na tua.',best:'Yei ne nea ɛyɛ pa ma wo:',buy:'Tɔ',human:'Ɛnyɛ asɛm — mɛma wo ne onipa nkasa.',fallback:'Metumi aboa wo wɔ bundle, wallet, nhyiamu, top-up, ECG, AFA ne gift cards ho.',try:'Sɔ hwɛ:',openPage:'Bue',support:'Ne onipa nkasa wɔ WhatsApp',total:'Nhyiamu nyinaa:'},
+pcm:{greet:'How far',help:'I fit help you with:',wallet:'Wallet',orders:'Orders',topup:'Top Up',ecg:'ECG',cheap:'Cheap Bundle',ask:'Ask me anything...',walletBal:'Your wallet balance na',noOrders:'You never order anything yet.',lastOrders:'Your last orders:',topupSteps:'To top up:\n1. Press Top-up\n2. Choose amount and pay',ecgSteps:'ECG: Go ECG, put meter number + amount and pay.',afaSteps:'AFA: Go AFA, fill your details and pay.',giftSteps:'Gift Cards: Go Gift Cards, pick your card and pay.',best:'Na the best ones for you:',buy:'Buy',human:'No wahala — I go connect you to human.',fallback:'I fit help with bundle, wallet, orders, top-up, ECG, AFA and gift cards.',try:'Try:',openPage:'Open',support:'Talk to Human for WhatsApp',total:'Total orders:'}
+};
+function aiLang(){ var l=''; try{ l=localStorage.getItem('kratis_ai_lang')||''; }catch(e){} if(!l){ l=(navigator.language||'en').slice(0,2).toLowerCase(); } if(!AI_DICT[l]){ var map={pt:'pt',es:'es',fr:'fr',de:'de',ar:'ar',zh:'zh',hi:'hi',sw:'sw',ha:'sw',yo:'sw',ig:'sw',am:'sw',tw:'tw'}; l=map[l]||'en'; } return l; }
+function aiT(k){ var d=AI_DICT[aiLang()]||AI_DICT.en; return d[k]||AI_DICT.en[k]||k; }
+function aiSetLang(v){ try{ localStorage.setItem('kratis_ai_lang',v); }catch(e){} aiRenderChips(); var inp=document.getElementById('aiInput'); if(inp) inp.placeholder=aiT('ask'); }
+function aiRenderChips(){ var sel=document.getElementById('aiLang'); if(sel && !sel.options.length){ AI_LANGS.forEach(function(x){ var o=document.createElement('option'); o.value=x[0]; o.textContent=x[1]; sel.appendChild(o); }); sel.value=aiLang(); } var chips=document.querySelectorAll('#aiChips button'); var labels=[aiT('wallet'),aiT('cheap'),aiT('orders'),aiT('topup'),aiT('ecg')]; chips.forEach(function(b,i){ b.textContent=['💰 ','📦 ','🧾 ','➕ ','⚡ '][i]+(labels[i]||''); }); }
+function openKratisAI(){ document.getElementById('aiPanel').classList.add('open'); aiRenderChips(); if(!window._aiGreeted){ window._aiGreeted=true; aiSayBot(aiGreeting()); } }
+function toggleKratisAI(){ var p=document.getElementById('aiPanel'); p.classList.toggle('open'); aiRenderChips(); if(p.classList.contains('open') && !window._aiGreeted){ window._aiGreeted=true; aiSayBot(aiGreeting()); } }
+function aiGreeting(){ var name=''; try{ name=localStorage.getItem('kratis_name')||''; }catch(e){} var bal=0; try{ bal=typeof getWallet==='function'?getWallet():0; }catch(e){} return aiT('greet')+(name?' '+name:'')+' 👋\n\n'+aiT('help')+'\n• '+aiT('cheap')+'\n• '+aiT('wallet')+' (GHS '+Number(bal).toFixed(2)+')\n• '+aiT('orders')+'\n• '+aiT('topup')+' / '+aiT('ecg')+'\n\n'+aiT('try')+' "cheapest 5GB MTN"';
+}
+function aiSayBot(t,btn){ var box=document.getElementById('aiMsgs'); var d=document.createElement('div'); d.className='aiMsg bot'; d.innerHTML=String(t).replace(/\n/g,'<br>'); if(btn){ var b=document.createElement('button'); b.className='aiCardBtn'; b.textContent=btn.label; b.onclick=btn.fn; d.appendChild(document.createElement('br')); d.appendChild(b);} box.appendChild(d); box.scrollTop=box.scrollHeight; }
+function aiSayMe(t){ var box=document.getElementById('aiMsgs'); var d=document.createElement('div'); d.className='aiMsg me'; d.textContent=t; box.appendChild(d); box.scrollTop=box.scrollHeight; }
+function aiQuick(t){ document.getElementById('aiInput').value=t; aiSend(null,t); }
+function aiSend(e,preset){ if(e) e.preventDefault(); var inp=document.getElementById('aiInput'); var q=(preset||inp.value||'').trim(); if(!q) return; aiSayMe(q); inp.value=''; setTimeout(function(){ aiReply(q); },300); }
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('#aiChips button'); if(b){ aiQuick(b.getAttribute('data-q')); } });
+function aiPrice(p){ try{ var tier=(localStorage.getItem('kratis_tier')||'USER').toUpperCase(); return (p.prices||{})[tier]||p.prices.USER; }catch(e){ return p.prices.USER; } }
+function aiReply(raw){
+  var q=raw.toLowerCase();
+  var wa='https://wa.me/'+KRATIS_WA+'?text='+encodeURIComponent('Hi Kratis Support, I need help: '+raw+' (Lang: '+aiLang()+')');
+  var humanBtn={label:'📱 '+aiT('support'), fn:function(){ window.open(wa); }};
+  var has=function(){ for(var i=0;i<arguments.length;i++){ if(q.indexOf(arguments[i])!==-1) return true; } return false; };
+  // multilingual keywords
+  if(has('wallet','balance','portefeuille','billetera','carteira','guthaben','saldo','mkoba','sika','محفظة','钱包','वॉलेट','solde','how much')){
+    var bal=0; try{ bal=typeof getWallet==='function'?getWallet():0; }catch(e){}
+    return aiSayBot('💰 '+aiT('walletBal')+' <b>GHS '+Number(bal).toFixed(2)+'</b>.');
+  }
+  if(has('order','history','commande','pedido','bestellung','maagizo','nhyiamu','bought','purchase','طلب','订单')){
+    var mine=[]; try{ mine=typeof getMyOrders==='function'?getMyOrders():JSON.parse(localStorage.getItem('kratis_orders')||'[]'); }catch(e){ mine=[]; }
+    if(!mine.length) return aiSayBot('🧾 '+aiT('noOrders'));
+    var last=mine.slice(-3).reverse().map(function(o){ return '• '+(o.name||o.id)+' — GHS '+(o.price||o.amount||'?')+' — '+(o.status||'Pending'); }).join('\n');
+    return aiSayBot('🧾 '+aiT('lastOrders')+'\n'+last+'\n\n'+aiT('total')+' '+mine.length, humanBtn);
+  }
+  if(has('top up','topup','recharger','recargar','recarregar','aufladen','recharge','kujaza','fa sika','top-up','fund','deposit','شحن','充值')){
+    return aiSayBot('➕ '+aiT('topupSteps'), {label:'💰 '+aiT('openPage')+' '+aiT('wallet'), fn:function(){ try{ if(typeof go==='function') go('wallet'); else location.href='index.html'; }catch(e){} toggleKratisAI(); }});
+  }
+  if(has('ecg','meter','compteur','medidor','عداد','电表')) return aiSayBot('⚡ '+aiT('ecgSteps'), {label:'⚡ '+aiT('openPage')+' ECG', fn:function(){ try{ if(typeof go==='function') go('ecg'); else location.href='index.html'; }catch(e){} toggleKratisAI(); }});
+  if(has('afa')) return aiSayBot('📝 '+aiT('afaSteps'));
+  if(has('gift','cadeau','regalo','presente','geschenk','هدية','礼品')) return aiSayBot('🎁 '+aiT('giftSteps'));
+  if(has('cheap','recommend','best','price','cost','gb','bundle','data','forfait','paquete','pacote','paket','bündel','cheap','pas cher','barato','kifurushi','bundle')){
+    var list=[]; try{ list=window.PRODUCTS||[]; }catch(e){}
+    if(!list.length){
+      return aiSayBot(aiT('best')+'\n\n'+aiT('fallback')+'\n\n'+aiT('try')+' "MTN 5GB"', humanBtn);
+    }
+    var gb=(q.match(/(\d+(\.\d+)?)\s*gb/)||[])[1];
+    var net=''; if(has('mtn')) net='MTN'; else if(has('telecel')) net='TELECEL'; else if(has(' at ')||has('airteltigo')) net='AT';
+    var found=list.filter(function(p){ var n=(p.name||'').toUpperCase(); if(net && n.indexOf(net)===-1) return false; if(gb && n.indexOf(gb+'GB')===-1 && n.indexOf(gb+' GB')===-1) return false; return true; });
+    if(!found.length) found=list;
+    found=found.slice().sort(function(a,b){ return aiPrice(a)-aiPrice(b); }).slice(0,3);
+    var txt=aiT('best')+'\n\n'+found.map(function(p,i){ return (i+1)+'. <b>'+p.name+'</b> — GHS '+aiPrice(p)+' • '+(p.desc||''); }).join('\n');
+    var top=found[0];
+    return aiSayBot(txt, {label:'🛒 '+aiT('buy')+' '+top.name+' — GHS '+aiPrice(top), fn:function(){ try{ if(typeof openBuy==='function') openBuy(top.id); else location.href='index.html'; }catch(e){} toggleKratisAI(); }});
+  }
+  if(has('human','support','agent','whatsapp','help','problem','not delivered','complaint','aide','ayuda','ajuda','hilfe','support')) return aiSayBot(aiT('human'), humanBtn);
+  if(has('hi','hello','hey','bonjour','hola','olá','hallo','salut','salam','habari','maakye','how far')) return aiSayBot(aiGreeting());
+  return aiSayBot(aiT('fallback')+'\n\n'+aiT('try')+'\n• "cheapest 5GB MTN"\n• "'+aiT('wallet')+'"\n• "'+aiT('orders')+'"\n• "'+aiT('topup')+'"', humanBtn);
+}
+aiRenderChips();
+</script>
+</body></html>
