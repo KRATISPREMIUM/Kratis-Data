@@ -1,11 +1,11 @@
-// KRATIS PREMIUM - CLEAN 2026 - 0 READS - NO MORE 14857!
+// KRATIS DATA 2026 - NEW PROJECT - YOUR REAL EMAIL
 const firebaseConfig = {
-  apiKey: "AIzaSyA56gWuoPIoxVo7rXyS1yIpfkV6RkdIQVQ",
-  authDomain: "kratis-premium-clean-2026.firebaseapp.com",
-  projectId: "kratis-premium-clean-2026",
-  storageBucket: "kratis-premium-clean-2026.firebasestorage.app",
-  messagingSenderId: "845995627106",
-  appId: "1:845995627106:web:1cd2e6511233d3365b773b"
+  apiKey: "AIzaSyDkGIna_8dpqpHFCzsadSs4dtMkgW3tOaw",
+  authDomain: "kratis-data-2026.firebaseapp.com",
+  projectId: "kratis-data-2026",
+  storageBucket: "kratis-data-2026.firebasestorage.app",
+  messagingSenderId: "87595088467",
+  appId: "1:87595088467:web:79016ce939fe9950c3e4a6"
 };
 
 // Initialize Firebase
@@ -13,7 +13,7 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const auth = firebase.auth ? firebase.auth() : null;
 
-console.log("✅ CLEAN PROJECT CONNECTED: kratis-premium-clean-2026 - 0 reads - Fixed!");
+console.log("✅ CLEAN PROJECT CONNECTED: kratis-data-2026 - 0 reads - Fixed!");
 
 // FINAL FIX - Force AGENT to stay AGENT
 async function KRATIS_FORCE_AGENT_REFRESH() {
