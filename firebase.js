@@ -11,6 +11,7 @@ const firebaseConfig = {
 // Initialize Firebase
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+window.db = db; window.firebaseApp = firebase;
 const auth = firebase.auth ? firebase.auth() : null;
 
 console.log("✅ CLEAN PROJECT CONNECTED: kratis-data-2026 - 0 reads - Fixed!");
