@@ -301,8 +301,8 @@ function chatLoadMsgs(){
   var local=[]; try{ local=JSON.parse(localStorage.getItem(chatStoreKey(room))||'[]'); }catch(e){}
   chatRenderMsgs(local);
   // Firestore live (if db exists)
-  try{ if(window.db && db.collection){ db.collection('kratis_chat').doc(room).collection('messages').orderBy('ts','asc').limit(50).onSnapshot(function(snap){ var arr=[]; snap.forEach(function(d){ arr.push(d.data()); }); if(arr.length){ localStorage.setItem(chatStoreKey(room), JSON.stringify(arr.slice(-50))); chatRenderMsgs(arr); } }); } }catch(e){}
-  try{ if(window.db && db.collection){ db.collection('kratis_chat').doc(room).collection('messages').orderBy('ts','desc').limit(1).get().then(function(snap){ document.getElementById('roomCount-'+room).textContent = snap.size+' messages'; }); } }catch(e){}
+  try{ if((typeof db !== "undefined" && db.collection)){ db.collection('kratis_chat').doc(room).collection('messages').orderBy('ts','asc').limit(50).onSnapshot(function(snap){ var arr=[]; snap.forEach(function(d){ arr.push(d.data()); }); if(arr.length){ localStorage.setItem(chatStoreKey(room), JSON.stringify(arr.slice(-50))); chatRenderMsgs(arr); } }); } }catch(e){}
+  try{ if((typeof db !== "undefined" && db.collection)){ db.collection('kratis_chat').doc(room).collection('messages').orderBy('ts','desc').limit(1).get().then(function(snap){ document.getElementById('roomCount-'+room).textContent = snap.size+' messages'; }); } }catch(e){}
 }
 function chatRenderMsgs(list){
   var box=document.getElementById('chatMsgs'); if(!box) return;
@@ -329,7 +329,7 @@ function chatSend(){
   var list=[]; try{ list=JSON.parse(localStorage.getItem(chatStoreKey(room))||'[]'); }catch(e){}
   list.push(msg); localStorage.setItem(chatStoreKey(room), JSON.stringify(list.slice(-100)));
   inp.value=''; chatClearImg(); chatRenderMsgs(list);
-  try{ if(window.db && db.collection){ db.collection('kratis_chat').doc(room).collection('messages').add(msg); } }catch(e){}
+  try{ if((typeof db !== "undefined" && db.collection)){ db.collection('kratis_chat').doc(room).collection('messages').add(msg); } }catch(e){}
 }
 /* Status */
 function chatPickStatusImg(inp){ var f=inp.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ window._statusImg=r.result; var im=document.getElementById('statusImgPrev'); im.src=r.result; im.style.display='block'; }; r.readAsDataURL(f); }
@@ -340,7 +340,7 @@ function chatPostStatus(){
   list.unshift({name:me.name,email:me.email,role:me.role,text:text,img:img,ts:Date.now()});
   localStorage.setItem('kratis_status', JSON.stringify(list.slice(0,50)));
   document.getElementById('statusText').value=''; window._statusImg=null; document.getElementById('statusImgPrev').style.display='none';
-  try{ if(window.db && db.collection){ db.collection('kratis_status').add({name:me.name,email:me.email,role:me.role,text:text,img:img,ts:Date.now()}); } }catch(e){}
+  try{ if((typeof db !== "undefined" && db.collection)){ db.collection('kratis_status').add({name:me.name,email:me.email,role:me.role,text:text,img:img,ts:Date.now()}); } }catch(e){}
   chatRenderStatus(); alert('✅ Status posted! It will disappear after 24 hours.');
 }
 function chatRenderStatus(){
@@ -389,7 +389,7 @@ function chatSendDM(){
   var key=chatDMKey(window._dmWith); var list=[]; try{ list=JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){}
   list.push({text:text,mine:true,ts:Date.now()}); localStorage.setItem(key, JSON.stringify(list.slice(-100)));
   inp.value=''; chatRenderDMs();
-  try{ if(window.db && db.collection){ db.collection('kratis_dms').add({from:chatMe().email,to:window._dmWith,text:text,ts:Date.now()}); } }catch(e){}
+  try{ if((typeof db !== "undefined" && db.collection)){ db.collection('kratis_dms').add({from:chatMe().email,to:window._dmWith,text:text,ts:Date.now()}); } }catch(e){}
 }
 /* Calls - WebRTC via Firestore signalling, local preview fallback */
 var _callPC=null, _callStream=null, _callCode=null;
@@ -409,7 +409,7 @@ async function chatJoinCall(code, kind, isCaller){
     document.getElementById('callLocal').srcObject=_callStream;
   }catch(e){ alert('Could not access camera/mic. Please allow permission and try again.\n\n'+e.message); return; }
   try{
-    if(window.db && db.collection){
+    if((typeof db !== "undefined" && db.collection)){
       var pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
       _callPC=pc;
       _callStream.getTracks().forEach(function(t){ pc.addTrack(t,_callStream); });
