@@ -1567,9 +1567,11 @@ function applyViaWhatsApp(){
 }
 function copyRef(id){let el=document.getElementById(id); if(el){el.select(); navigator.clipboard.writeText(el.value||el.innerText);} alert('Copied!');}
 function withdrawRef(){let num=prompt('Enter MoMo Number:'); if(!num) return; let comm=parseFloat(localStorage.getItem('kratis_commission')||'0'); notify('🎁 Referral Withdrawal Requested! GHS '+comm.toFixed(2)+' to '+num); localStorage.setItem('kratis_commission','0'); renderReferral();}
-function logout(){  
-  localStorage.removeItem('kratis_logged_user');
-  localStorage.removeItem('kratis_logged');
+function logout(){
+  try{
+    ['kratis_logged_user','kratis_logged','kratis_tier','kratis_role','role','userRole','kratis_mfa_verified','kratis_mfa_time','manager_email','manager_role','manager_name'].forEach(function(k){ localStorage.removeItem(k); });
+    sessionStorage.clear();
+  }catch(e){}
   window.location.href='login.html';
 }
 function renderReferral(){
@@ -1605,19 +1607,6 @@ window.setTier = function(tier){
   try{ if(typeof setTier==='function') setTier(tier); }catch(e){ console.error(e); }
 };
 
-    if(typeof renderAll==='function') renderAll();
-    console.log('✅ Tier forced to', tier); let badge = document.getElementById('tierBadge');
-    if(badge){
-      if(tier==='AGENT'){
-        badge.textContent='AGENT MODE • 1100 Approved ✅';
-        badge.style.background='#FFD700';
-        badge.style.color='#000';
-      } else {
-        badge.textContent='USER • 50';
-      }
-    }
-  }catch(e){ console.error(e); }
-};
 
 updateTierUI();
 </script>
