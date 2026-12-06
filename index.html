@@ -304,6 +304,7 @@ body{padding-top:38px}
   <div id="userBadge" style="margin-top:10px; padding:10px; background:#111; border:1px solid #333; border-radius:10px; font-size:13px;">
   <div style="color:#fff; font-weight:700;" id="badgeName">Loading...</div>
   <div style="color:#FFD400; font-weight:700;" id="badgeKdp">KDP-...</div>
+  <div style="color:#7dd3fc; font-weight:700; margin-top:2px" id="badgeCountry">🌍 Country: —</div>
   <button onclick="reorderLast()" style="margin-top:8px;background:#ff4500;color:#fff;padding:8px 14px;border:none;border-radius:8px;font-weight:bold;width:100%">🔁 Buy Again Last Bundle</button>  
 </div>
 <div class="menu">
@@ -1101,6 +1102,8 @@ try{
     if(Array.isArray(_obj)){ _list = _obj; _me = _obj.find(x=>x.email===_e); }
     else { _list = Object.values(_obj); _me = _obj[_e]; }
   }
+  let _country = _me ? (_me.country || _me.Country || _me.nationality || _me.signupCountry || _me.userCountry || _me.location || '') : '';
+  _country = _country || localStorage.getItem('kratis_country') || localStorage.getItem('kratis_signup_country') || localStorage.getItem('country') || '';
   if(_me){
     _name = _me.name || _name;
     if(_me.kdpNumber && /KDP-\d{3}$/.test(_me.kdpNumber)){ _kdp = _me.kdpNumber; }
@@ -1116,7 +1119,16 @@ else if(_me.kdp && /KDP-\d{3}$/.test(_me.kdp)){ _kdp = _me.kdp; }
       let _o = JSON.parse(_raw); if(_o[_e]){ _o[_e].kdpNumber = _kdp; localStorage.setItem('kratis_users', JSON.stringify(_o)); }
     }
   document.getElementById('badgeName').innerText = _name;
-  document.getElementById('badgeKdp').innerText = _kdp;
+  document.getElementById('badgeKdp').innerText = _kdp + (_country ? ' • ' + _country : '');
+  document.getElementById('badgeCountry').innerText = '🌍 ' + (_country || 'Country: —');
+  if(!_country && typeof db !== 'undefined' && db && db.collection && _e && _e.includes('@')){
+    db.collection('kratis_users').doc(_e).get().then(function(d){
+      if(d.exists){ const u=d.data()||{}; const c=u.country||u.Country||u.nationality||u.signupCountry||'';
+        if(c){ localStorage.setItem('kratis_country', c);
+          document.getElementById('badgeKdp').innerText = _kdp + ' • ' + c;
+          document.getElementById('badgeCountry').innerText = '🌍 ' + c; } }
+    }).catch(function(){});
+  }
 }catch(err){ console.log(err); }
 let WALLET=getWallet();
 let ORDERS=getMyOrders();
@@ -1238,14 +1250,24 @@ go = function(id){
 function setTier(t){
  let users=JSON.parse(localStorage.getItem('kratis_users')||'{}');
  let loggedEmail=localStorage.getItem('kratis_logged_user');
- let realTier = (loggedEmail==='addophilisam2@gmail.com') ? 'AGENT' : (users[loggedEmail]?.tier || 'USER');
- if(t==='AGENT' && realTier==='USER'){
-   alert('🔒 AGENT Mode Locked! You are USER mode. Apply in Agent Program and wait for CEO ADMIN approval.');
-   return;
+ let _u=users[loggedEmail]||{};
+ let realTier = (_u.tier || _u.role || 'USER').toUpperCase();
+ if(realTier==='PENDING_AGENT') realTier='USER';
+ // RULE: Once CEO approves you to a higher mode, you STAY there.
+ // You CANNOT go back to a previous mode by yourself. Only CEO can move you again.
+ // AGENT cannot go back to USER. DEALER cannot go back to AGENT or USER.
+ if(realTier!=='USER' && t!==realTier){
+   alert('🔒 Locked — You are ' + realTier + ' mode.\n\nYou cannot go back to ' + t + ' mode by yourself.\nOnly CEO can change your mode again.');
+   updateTierUI(); return;
+ }
+ if(t==='USER'){ TIER='USER'; localStorage.setItem('kratis_tier','USER'); updateTierUI(); renderAll(); return; }
+ if(t==='AGENT' && realTier!=='AGENT'){
+   alert('🔒 AGENT Locked — Approval Needed.\n\nYou are still USER mode. Apply in Agent Program and wait for CEO approval. Only CEO can move you to AGENT.');
+   updateTierUI(); return;
  }
  if(t==='DEALER' && realTier!=='DEALER'){
-   alert('🔒 DEALER Mode Locked! CEO approval required for 200 dealers only!');
-   return;
+   alert('🔒 DEALER Locked — Approval Needed.\n\nYou are ' + realTier + ' mode. Only CEO can move you to DEALER (200 dealers only).');
+   updateTierUI(); return;
  }
  TIER=t; 
  localStorage.setItem('kratis_tier',t); 
@@ -1268,7 +1290,7 @@ async function pullTierFromCloud(){
  document.querySelectorAll('.tier-switch button').forEach(b=>b.classList.remove('active'));
  let users=JSON.parse(localStorage.getItem('kratis_users')||'{}');
  let loggedEmail=localStorage.getItem('kratis_logged_user');
- let realTier = (loggedEmail==='addophilisam2@gmail.com') ? 'AGENT' : (users[loggedEmail]?.tier || 'USER');
+ let _uu=users[loggedEmail]||{};  let realTier = ((_uu.tier || _uu.role || 'USER')).toUpperCase();  if(realTier==='PENDING_AGENT') realTier='USER';
  TIER = realTier;
  localStorage.setItem('kratis_tier',realTier);
  document.getElementById('t-user').classList.add('active');
@@ -1287,8 +1309,18 @@ async function pullTierFromCloud(){
    agentBtn.style.opacity='1'; dealerBtn.style.opacity='1';
    if(realTier==='AGENT') dealerBtn.innerHTML='DEALER • 200 🔒', dealerBtn.style.opacity='0.6';
  }
- document.getElementById('tierBadge').innerText=realTier+' MODE';
- if(realTier==='USER') document.getElementById('tierBadge').innerText='USER MODE - CEO Approval Needed';
+ let _role=(users[loggedEmail]?.role||'').toString().toLowerCase();
+ let _badgeEl=document.getElementById('tierBadge');
+ if(realTier==='AGENT'){ _badgeEl.innerText='AGENT MODE — Approved ✅'; _badgeEl.style.background='#FFD700'; _badgeEl.style.color='#000'; }
+ else if(realTier==='DEALER'){ _badgeEl.innerText='DEALER MODE — Approved ✅'; _badgeEl.style.background='#FFD700'; _badgeEl.style.color='#000'; }
+ else if(_role==='pending_agent'){ _badgeEl.innerText='USER MODE — Agent Application Pending ⏳'; _badgeEl.style.background='#222'; _badgeEl.style.color='#FFD700'; }
+ else { _badgeEl.innerText='USER MODE — Approved ✅'; _badgeEl.style.background='#222'; _badgeEl.style.color='#fff'; }
+ const _ub=document.getElementById('t-user');
+ if(_ub){ if(realTier==='USER'){ _ub.innerHTML='USER'; _ub.style.opacity='1'; } else { _ub.innerHTML='USER 🔒'; _ub.style.opacity='0.6'; } }
+ const _ab=document.getElementById('t-agent'), _db=document.getElementById('t-dealer');
+ if(_ab) _ab.innerHTML = realTier==='AGENT' ? 'AGENT • 1100 ✅' : (realTier==='DEALER' ? 'AGENT • 1100 🔒' : 'AGENT • 1100 🔒');
+ if(_db) _db.innerHTML = realTier==='DEALER' ? 'DEALER • 200 ✅' : 'DEALER • 200 🔒';
+
  document.getElementById('bal').innerText=convert(WALLET);
  document.getElementById('s-wallet').innerText=convert(WALLET);
   document.getElementById('s-ref').innerText=convert(parseFloat(localStorage.getItem('kratis_commission'))||0);
@@ -1569,15 +1601,10 @@ updateTierUI(); renderAll();
 // KRATIS FIX - FORCE AGENT + REMOVE LOCK
 // Step 1: Override setTier to ALLOW AGENT always
 window.setTier = function(tier){
-  try{
-    localStorage.setItem('kratis_tier', tier);
-    localStorage.setItem('role', tier.toLowerCase());
-    document.querySelectorAll('[id^=\"t-\"]').forEach(b=>b.classList.remove('active'));
-    let btn = document.getElementById('t-' + tier.toLowerCase());
-    if(btn) btn.classList.add('active');
-    // Update badge
-   
-    if(typeof updateTierUI==='function') updateTierUI();
+  // DUPLICATE REMOVED: this used to force 'AGENT MODE • Approved' for every User.
+  try{ if(typeof setTier==='function') setTier(tier); }catch(e){ console.error(e); }
+};
+
     if(typeof renderAll==='function') renderAll();
     console.log('✅ Tier forced to', tier); let badge = document.getElementById('tierBadge');
     if(badge){
