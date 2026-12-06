@@ -93,6 +93,17 @@ button.main:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(255,200
 <div id="err" style="color:#ff6b6b;font-size:12px;display:none;margin:10px 0"></div>
 <div class="row"><span>☐ &nbsp;Remember me</span><a href="#" onclick="return false">Forgot password?</a></div>
 <button class="main" onclick="login()">Secure Login</button>
+<div id="mfaBox" style="display:none;margin-top:18px;background:rgba(0,0,0,.45);border:1px solid rgba(255,215,0,.4);border-radius:14px;padding:16px;text-align:left">
+  <div style="font-weight:900;font-size:15px">🔐 Two-Step Verification (MFA)</div>
+  <div id="mfaText" style="font-size:12.5px;color:#ddd;margin:8px 0;line-height:1.5"></div>
+  <div id="mfaSecretWrap" style="display:none;background:#000;border:1px dashed #FFD700;border-radius:10px;padding:10px;word-break:break-all;font-size:13px;font-weight:800;letter-spacing:1px"></div>
+  <label style="margin-top:10px">6-digit code from Authenticator app</label>
+  <div class="field"><span class="ico">🔑</span><input id="mfaCode" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+  <button class="main" style="margin-top:14px;font-size:16px;padding:14px" onclick="verifyMFA()">Verify Code & Enter Dashboard</button>
+  <div id="mfaErr" style="color:#ff6b6b;font-size:12px;margin-top:8px;display:none"></div>
+  <div style="font-size:11.5px;color:#aaa;margin-top:10px">First time? Install <b style="color:#FFD700">Google Authenticator</b> / <b style="color:#FFD700">Microsoft Authenticator</b>, tap + → Enter setup key → paste the secret above → enter the 6-digit code it shows.</div>
+</div>
+<div id="mfaNote" style="display:none;margin-top:12px;font-size:12px;color:#FFD700;text-align:center">🔐 MFA is ON for this account — enter your Authenticator code to continue.</div>
 <p class="foot">Secured with 256-bit encryption &nbsp;•&nbsp; Trusted by Ghana Startups 🇬🇭</p>
 </div>
 <p class="footer">© 2026 • Accra, Ghana • Kratis Premium • Privacy • Terms</p>
@@ -108,6 +119,11 @@ const ROLE_PAGE = {
   data_manager: "data-manager.html",
   gift_manager: "gift-manager.html"
 };
+let _pendingUser=null, _pendingRole='', _pendingEmail='';
+function _b32decode(s){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits='',out=[];s=s.toUpperCase().replace(/=+$/,'');for(const c of s){let v=A.indexOf(c);if(v<0)continue;bits+=v.toString(2).padStart(5,'0');}for(let i=0;i+8<=bits.length;i+=8)out.push(parseInt(bits.slice(i,i+8),2));return new Uint8Array(out);}
+async function _hotp(secretBytes,counter){const buf=new ArrayBuffer(8);const v=new DataView(buf);v.setUint32(0,Math.floor(counter/4294967296));v.setUint32(4,counter>>>0);const key=await crypto.subtle.importKey('raw',secretBytes,{name:'HMAC',hash:'SHA-1'},false,['sign']);const sig=new Uint8Array(await crypto.subtle.sign('HMAC',key,buf));const off=sig[19]&0x0f;const code=((sig[off]&0x7f)<<24)|((sig[off+1]&0xff)<<16)|((sig[off+2]&0xff)<<8)|(sig[off+3]&0xff);return String(code%1000000).padStart(6,'0');}
+async function _totpOK(secret,code){try{const kb=_b32decode(secret);const t=Math.floor(Date.now()/30000);for(const d of [-1,0,1]){if(await _hotp(kb,t+d)===String(code).trim())return true;}return false;}catch(e){return false;}}
+function _newSecret(){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let s='';const a=new Uint8Array(20);crypto.getRandomValues(a);a.forEach(b=>s+=A[b%32]);return s;}
 async function login(){
   const email=document.getElementById('email').value.trim().toLowerCase();
   const pass=document.getElementById('pass').value.trim();
@@ -120,13 +136,47 @@ async function login(){
     if(u.pass && u.pass!==pass){ err.style.color='#ff6b6b'; err.innerText='❌ Wrong password'; return; }
     const role=u.role||u.tier||'';
     if(!ROLE_PAGE[role]){ err.style.color='#ff6b6b'; err.innerText='❌ You no be Manager. Role: '+role; return; }
-    localStorage.setItem('manager_email',email);
-    localStorage.setItem('manager_role',role);
-    localStorage.setItem('manager_name',u.name||role);
-    localStorage.setItem('kratis_logged_user',email);
-    localStorage.setItem('kratis_logged','yes');
-    window.location.href=ROLE_PAGE[role];
+    _pendingUser=u; _pendingRole=role; _pendingEmail=email;
+    // CEO + Managers: MFA required
+    if(u.mfaSecret){
+      err.style.display='none';
+      document.getElementById('mfaNote').style.display='block';
+      const box=document.getElementById('mfaBox'); box.style.display='block';
+      document.getElementById('mfaText').innerHTML='Password correct ✅<br>Open your <b>Authenticator app</b> for <b>'+email+'</b> and enter the 6-digit code.';
+      document.getElementById('mfaSecretWrap').style.display='none';
+      document.getElementById('mfaCode').value=''; document.getElementById('mfaCode').focus();
+    } else {
+      // First-time setup: create secret, ask to enroll
+      const secret=_newSecret();
+      _pendingUser._newSecret=secret;
+      err.style.display='none';
+      const box=document.getElementById('mfaBox'); box.style.display='block';
+      document.getElementById('mfaText').innerHTML='Password correct ✅<br><b>Set up MFA once:</b> Copy this secret into your Authenticator app ( + → Enter setup key, Account: Kratis - '+email+' ), then enter the 6-digit code below. Next time you login, you will only enter the code.';
+      const sw=document.getElementById('mfaSecretWrap'); sw.style.display='block'; sw.innerText=secret;
+      document.getElementById('mfaCode').value=''; document.getElementById('mfaCode').focus();
+    }
   }catch(e){ err.style.color='#ff6b6b'; err.innerText='❌ '+e.message; }
+}
+async function verifyMFA(){
+  const code=document.getElementById('mfaCode').value.trim();
+  const mErr=document.getElementById('mfaErr'); mErr.style.display='block'; mErr.style.color='#FFD700'; mErr.innerText='Verifying...';
+  if(!/^\d{6}$/.test(code)){ mErr.style.color='#ff6b6b'; mErr.innerText='❌ Enter the 6-digit code.'; return; }
+  if(!_pendingUser){ mErr.style.color='#ff6b6b'; mErr.innerText='❌ Login again with password first.'; return; }
+  const secret=_pendingUser._newSecret||_pendingUser.mfaSecret;
+  const ok=await _totpOK(secret,code);
+  if(!ok){ mErr.style.color='#ff6b6b'; mErr.innerText='❌ Wrong / expired code. Wait for the next code in your Authenticator app and try again.'; return; }
+  try{
+    if(_pendingUser._newSecret){ await db.collection('kratis_users').doc(_pendingEmail).update({mfaSecret:_pendingUser._newSecret, mfaEnabled:true, mfaSetupAt:new Date().toISOString()}); }
+    localStorage.setItem('manager_email',_pendingEmail);
+    localStorage.setItem('manager_role',_pendingRole);
+    localStorage.setItem('manager_name',_pendingUser.name||_pendingRole);
+    localStorage.setItem('kratis_logged_user',_pendingEmail);
+    localStorage.setItem('kratis_logged','yes');
+    localStorage.setItem('kratis_mfa_verified','yes');
+    localStorage.setItem('kratis_mfa_time',String(Date.now()));
+    mErr.style.color='#2ee66b'; mErr.innerText='✅ MFA verified. Entering dashboard...';
+    window.location.href=ROLE_PAGE[_pendingRole];
+  }catch(e){ mErr.style.color='#ff6b6b'; mErr.innerText='❌ '+e.message; }
 }
 </script>
 <!-- ============ KRATIS AI AGENT v2 - MULTILINGUAL, WhatsApp 233558228524 ============ -->
