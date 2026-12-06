@@ -6,7 +6,7 @@
 <script src="firebase.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
-body{min-height:100vh;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;position:relative;overflow:hidden;background:#030303}
+body{min-height:100vh;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;position:relative;overflow-y:auto;background:#030303}
 body::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 30%,rgba(255,170,0,.14),transparent 45%),radial-gradient(ellipse at 85% 20%,rgba(255,140,0,.12),transparent 40%),radial-gradient(ellipse at 80% 85%,rgba(255,170,0,.1),transparent 45%),repeating-linear-gradient(0deg,transparent 0 52px,rgba(255,210,110,.05) 52px 53px),repeating-linear-gradient(90deg,transparent 0 52px,rgba(255,210,110,.05) 52px 53px),radial-gradient(ellipse at center,transparent 0%,rgba(0,0,0,.8) 100%);z-index:0}
 .gear{position:absolute;z-index:1;pointer-events:none}
 .gear svg{display:block;width:100%;height:100%;overflow:visible}
@@ -34,7 +34,7 @@ body::before{content:'';position:absolute;inset:0;background:radial-gradient(ell
 @keyframes flame{from{transform:translateX(-50%) scale(1) translateY(0)}to{transform:translateX(-50%) scale(1.12) translateY(-4px)}}
 .fire-text{font-size:clamp(30px,6.2vw,58px);font-weight:900;letter-spacing:2px;line-height:1.12;background:linear-gradient(180deg,#fff8d6 0%,#ffe95e 30%,#ffb300 60%,#ff6a00 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:burn 1.5s infinite alternate}
 @keyframes burn{from{filter:drop-shadow(0 0 8px rgba(255,140,0,.65)) drop-shadow(0 4px 18px rgba(255,80,0,.5)) brightness(1)}to{filter:drop-shadow(0 0 22px rgba(255,150,0,.95)) drop-shadow(0 4px 26px rgba(255,80,0,.8)) brightness(1.3)}}
-.box{position:relative;background:linear-gradient(160deg,rgba(70,70,70,.55),rgba(20,20,20,.72));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:36px 32px;border-radius:24px;width:94%;max-width:500px;border:1px solid rgba(255,220,150,.45);box-shadow:0 0 70px rgba(255,160,0,.22),inset 0 1px 0 rgba(255,255,255,.25);z-index:2}
+.box{position:relative;margin-bottom:90px;background:linear-gradient(160deg,rgba(70,70,70,.55),rgba(20,20,20,.72));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:36px 32px;border-radius:24px;width:94%;max-width:500px;border:1px solid rgba(255,220,150,.45);box-shadow:0 0 70px rgba(255,160,0,.22),inset 0 1px 0 rgba(255,255,255,.25);z-index:2}
 .box::before,.box::after{content:'';position:absolute;width:34px;height:34px;border:2px solid rgba(255,215,0,.7)}
 .box::before{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:14px 0 0 0}
 .box::after{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 14px 0}
@@ -144,7 +144,7 @@ async function login(){
       const box=document.getElementById('mfaBox'); box.style.display='block';
       document.getElementById('mfaText').innerHTML='Password correct ✅<br>Open your <b>Authenticator app</b> for <b>'+email+'</b> and enter the 6-digit code.';
       document.getElementById('mfaSecretWrap').style.display='none';
-      document.getElementById('mfaCode').value=''; document.getElementById('mfaCode').focus();
+      document.getElementById('mfaCode').value=''; document.getElementById('mfaCode').focus(); setTimeout(()=>{document.getElementById('mfaBox').scrollIntoView({behavior:'smooth',block:'center'});},150);
     } else {
       // First-time setup: create secret, ask to enroll
       const secret=_newSecret();
@@ -153,7 +153,7 @@ async function login(){
       const box=document.getElementById('mfaBox'); box.style.display='block';
       document.getElementById('mfaText').innerHTML='Password correct ✅<br><b>Set up MFA once:</b> Copy this secret into your Authenticator app ( + → Enter setup key, Account: Kratis - '+email+' ), then enter the 6-digit code below. Next time you login, you will only enter the code.';
       const sw=document.getElementById('mfaSecretWrap'); sw.style.display='block'; sw.innerText=secret;
-      document.getElementById('mfaCode').value=''; document.getElementById('mfaCode').focus();
+      document.getElementById('mfaCode').value=''; document.getElementById('mfaCode').focus(); setTimeout(()=>{document.getElementById('mfaBox').scrollIntoView({behavior:'smooth',block:'center'});},150);
     }
   }catch(e){ err.style.color='#ff6b6b'; err.innerText='❌ '+e.message; }
 }
@@ -284,4 +284,8 @@ function aiReply(raw){
 }
 aiRenderChips();
 </script>
+
+<style>#mfaScrollBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;background:#FFD700;color:#000;border:none;padding:12px 20px;border-radius:30px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)} #mfaScrollBtn.show{display:block}</style>
+<button id="mfaScrollBtn" onclick="document.getElementById('mfaBox').scrollIntoView({behavior:'smooth',block:'center'})">⬇ Scroll to MFA Code</button>
+<script>window.addEventListener('scroll',()=>{const b=document.getElementById('mfaBox');const btn=document.getElementById('mfaScrollBtn');if(!b||!btn)return;const r=b.getBoundingClientRect();btn.classList.toggle('show', b.style.display==='block' && (r.top>window.innerHeight||r.bottom<0));});</script>
 </body></html>
