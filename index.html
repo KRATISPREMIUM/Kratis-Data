@@ -285,6 +285,7 @@ body{padding-top:38px}
 .motto{margin:8px 10px !important;padding:6px 10px !important}
 .filters{gap:6px !important}
 </style>
+<script>window.KRATIS_RELOADLY_BASE = (localStorage.getItem('kratis_reloadly_proxy')||'').replace(/\/$/,''); window.KRATIS_RELOADLY = { base: window.KRATIS_RELOADLY_BASE, api: function(path){ return (window.KRATIS_RELOADLY_BASE||'') + path; }, isConnected: function(){ return !!window.KRATIS_RELOADLY_BASE; } };</script>
 </head>
 <body>
  <div class="shoot"></div><div class="shoot" style="animation-delay:2.5s;top:28%"></div>
@@ -527,14 +528,14 @@ async function checkBundle(){
   let full='+'+cc+ph;
   document.getElementById('bundleList').innerHTML='<p style="color:#FFD700;">Checking '+full+' bundles via Reloadly...</p>';
   try{
-    const res=await fetch(`/api/reloadly/bundles?phone=${encodeURIComponent(full)}`);
+    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/bundles?phone=${encodeURIComponent(full)}`));
     const data=await res.json();
     let html='';
     data.forEach(b=>{ html+=`<div style="background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;"><div><b>${b.name||b.plan}</b><br><small style="color:#888">${b.validity||''}</small></div><button onclick="buyBundle('${b.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;">Buy ${b.price||''}</button></div>`; });
     document.getElementById('bundleList').innerHTML=html||'<p style="color:#aaa;">No bundle for this number yet</p>';
   }catch(e){ document.getElementById('bundleList').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/bundles</p>'; }
 }
-function buyBundle(id){ alert('Buy Bundle ID: '+id+' via Reloadly API'); }
+function buyBundle(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Reloadly not connected yet.\n\nCEO: set proxy URL in RELOADLY_SETUP.md Step 3, then refresh.\nNo money will be taken until connected.'); return; } alert('✅ Reloadly Connected.\nBundle '+id+' — checkout (wallet debit + Reloadly order) goes through /api/reloadly/topup.\nNext step: add payment confirm screen.'); }
 </script>
 </div>
 
@@ -613,7 +614,7 @@ async function loadGiftCards(){
   
   try{
     // TODO: Replace with your actual API endpoint
-    const res = await fetch(`/api/reloadly/giftcards?country=${country}&category=${category}&global=${globalProd}&search=${search}`);
+    const res = await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/giftcards?country=${country}&category=${category}&global=${globalProd}&search=${search}`));
     const data = await res.json();
     
     let html = '';
@@ -641,7 +642,7 @@ async function loadGiftCards(){
 }
 
 function searchGiftCards(){ loadGiftCards(); }
-function buyGiftCard(id){ alert('Buy Gift Card ID: '+id+' via Reloadly API - Amount selection + Payment'); }
+function buyGiftCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Reloadly not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Reloadly Connected.\nGift Card '+id+' — checkout (wallet debit + Reloadly order) goes through /api/reloadly/giftcards/order.'); }
 
 document.getElementById('giftCountry')?.addEventListener('change', loadGiftCards);
 document.getElementById('giftCategory')?.addEventListener('change', loadGiftCards);
@@ -681,7 +682,7 @@ async function loadESIM(){
   const size=document.getElementById('esimSize').value;
   document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Reloadly...</p>';
   try{
-    const res=await fetch(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`);
+    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`));
     const data=await res.json();
     let html='';
     data.forEach(e=>{ html+=`<div style="background:#111;border:1px solid #333;border-radius:12px;padding:14px;"><b>${e.name||region+' eSIM'}</b><br><small style="color:#888">${e.validity||'30 days'}</small><br><button onclick="buyESIM('${e.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Buy ${e.price||''}</button></div>`; });
@@ -694,14 +695,14 @@ async function loadVCards(){
   const amt=document.getElementById('vcardAmt').value;
   document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Reloadly Swype...</p>';
   try{
-    const res=await fetch(`/api/reloadly/prepaid-cards?amount=${amt}`);
+    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/prepaid-cards?amount=${amt}`));
     const data=await res.json();
     let html='';
     data.forEach(c=>{ html+=`<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:16px;"><b>💳 ${c.name||'Swype Visa'}</b><br><small style="color:#aaa">\$${amt} • Virtual</small><br><button onclick="buyVCard('${c.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Create Card</button></div>`; });
     document.getElementById('vcardGrid').innerHTML=html||'<p style="color:#aaa;">No card found</p>';
   }catch(e){ document.getElementById('vcardGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/prepaid-cards</p>'; }
 }
-function buyVCard(id){ alert('Create Virtual Card ID: '+id+' via Reloadly API'); }
+function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Reloadly not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Reloadly Connected.\nVirtual Card '+id+' — creation goes through /api/reloadly/prepaid-cards. Enable Prepaid Cards in your Reloadly dashboard first.'); }
 </script>
 <div id="view-utility" class="view hidden">
 <h3>💡 Utility Payments — Electricity, Water, TV, Internet — Powered by Reloadly</h3>
@@ -752,7 +753,7 @@ async function loadUtility(){
   // Reloadly API: https://utilities.reloadly.com/billers?countryCode=NG&type=electricity etc
   
   try{
-    const res = await fetch(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`);
+    const res = await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`));
     const data = await res.json();
     
     let html = '';
