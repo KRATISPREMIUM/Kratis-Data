@@ -471,97 +471,150 @@ body{padding-top:38px}
 <!-- DYNAMIC VIEWS -->
 <div id="view-ghana_gb" class="view hidden"><h3>🇬🇭 Ghana GB — MTN GB, Telecel GB, AirtelTigo GB (Different from International!)</h3><div class="tabs"><button class="active" onclick="filterGB('all',this)">All GB</button><button onclick="filterGB('MTN GB',this)">MTN GB</button><button onclick="filterGB('Telecel GB',this)">Telecel GB</button><button onclick="filterGB('AirtelTigo GB',this)">AirtelTigo GB</button></div><div id="grid-ghana_gb" class="grid"></div></div>
 
+
 <div id="view-intl" class="view hidden">
-<h3>🌍 International Bundle & Airtime = Normal Bundles & Airtime For All Countries</h3>
+<h3>🌍 International Bundle & Airtime — Powered by Kratis</h3>
+<p style="color:#aaa;font-size:12px">Normal Bundles & Airtime for all countries. Pick a country → pick your operator → pick a bundle / airtime amount. Same style as Gift Cards.</p>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+<select id="intlCountry" onchange="loadIntlOperators()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
+<option value="GH">🇬🇭 Ghana</option><option value="NG">🇳🇬 Nigeria</option><option value="US">🇺🇸 USA</option><option value="GB">🇬🇧 UK</option><option value="ZA">🇿🇦 South Africa</option><option value="KE">🇰🇪 Kenya</option><option value="CI">🇨🇮 Ivory Coast</option><option value="IN">🇮🇳 India</option><option value="AE">🇦🇪 UAE</option><option value="CA">🇨🇦 Canada</option><option value="DE">🇩🇪 Germany</option><option value="FR">🇫🇷 France</option><option value="GH_ALL">🌍 All — type a number below</option>
+</select>
+<select id="intlType" onchange="loadIntlOperators()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
+<option value="all">All — Airtime + Bundles</option><option value="airtime">📱 Airtime only</option><option value="bundle">📦 Bundles / Data only</option>
+</select>
+<input id="intlSearch" placeholder="🔍 Search operator (MTN, Telecel, Airtel…)" oninput="loadIntlOperators()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;flex:1;min-width:160px;" />
+</div>
+
+<div style="background:#111;border:1px solid #FFD700;border-radius:14px;padding:14px;max-width:560px;margin-bottom:14px;">
+<b style="color:#fff">Or enter a number — we auto-detect the operator</b>
+<div style="display:flex;gap:8px;margin-top:10px;">
+<select id="ccode" style="background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;width:135px;">
+<option value="233">Ghana +233</option><option value="234">Nigeria +234</option><option value="1">USA +1</option><option value="44">UK +44</option><option value="27">South Africa +27</option><option value="254">Kenya +254</option><option value="91">India +91</option><option value="971">UAE +971</option>
+</select>
+<input id="intPhone" type="tel" placeholder="24 5678" style="flex:1;background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;" />
+</div>
+<button onclick="checkReloadly()" style="width:100%;background:#FFD700;color:#000;padding:11px;border:none;border-radius:20px;font-weight:bold;margin-top:8px;">Next — Detect Operator</button>
+<div id="reloadlyList" style="margin-top:12px;"></div>
+</div>
 
 <div style="display:flex;gap:10px;margin:12px 0;">
 <button id="btn-airtime" onclick="showIntl('airtime')" style="background:#FFD700;color:#000;padding:8px 20px;border-radius:20px;border:none;font-weight:bold;">Airtime</button>
 <button id="btn-bundle" onclick="showIntl('bundle')" style="background:#333;color:#fff;padding:8px 20px;border-radius:20px;border:none;">Bundle</button>
 </div>
 
-<div id="intl-airtime">
-<div style="background:#111;border:1px solid #FFD700;border-radius:14px;padding:18px;max-width:520px;">
-<h4 style="color:#fff;">Mobile top-up - International Airtime</h4>
-<p style="color:#aaa;font-size:12px;">Follow three easy steps to top-up in seconds. Add phone number below (like your video):</p>
-<label style="color:#fff;font-size:12px;">Add phone number</label>
-<div style="display:flex;gap:8px;margin:10px 0;">
-<select id="ccode" style="background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;width:135px;">
-<option value="233">Ghana +233</option>
-<option value="234">Nigeria +234</option>
-<option value="1">USA +1</option>
-<option value="44">UK +44</option>
-<option value="27">South Africa +27</option>
-<option value="254">Kenya +254</option>
-<option value="91">India +91</option>
-<option value="971">UAE +971</option>
-<!-- Add all countries from your video dropdown - 200+ countries -->
-</select>
-<input id="intPhone" type="tel" placeholder="24 5678" style="flex:1;background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;" />
-</div>
-<button onclick="checkKratis()" style="width:100%;background:#FFD700;color:#000;padding:11px;border:none;border-radius:20px;font-weight:bold;margin-top:8px;">Next</button>
-<div id="kratisList" style="margin-top:12px;"></div>
-</div>
-</div>
-
-<div id="intl-bundle" class="view hidden">
-  <div style="background:#111;border:1px solid #444;border-radius:14px;padding:20px;max-width:520px;">
-    <div style="font-size:40px;">📦</div>
-    <h3 style="color:#FFD700;">International Data Bundle</h3>
-    <p style="color:#aaa;font-size:12px;margin:8px 0;">Enter number, we go check operator + bundle sizes via Kratis</p>
-    <div style="display:flex;gap:8px;margin-top:10px;">
-      <select id="ccode2" style="background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;">
-        <option value="233">🇬🇭 +233 Ghana</option><option value="234">🇳🇬 +234 Nigeria</option>
-        <option value="44">🇬🇧 +44 UK</option><option value="1">🇺🇸 +1 USA</option>
-        <option value="225">🇨🇮 +225 Ivory Coast</option><option value="27">🇿🇦 +27 South Africa</option>
-      </select>
-      <input id="bundlePhone" type="tel" placeholder="24 5678" style="flex:1;background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;" />
-    </div>
-    <button onclick="checkBundle()" style="width:100%;background:#FFD700;color:#000;padding:11px;border:none;border-radius:20px;font-weight:bold;margin-top:10px;">Check Bundles</button>
-    <div id="bundleList" style="margin-top:12px;"></div>
-  </div>
-</div>
+<div id="intl-operator-title" style="color:#FFD700;font-weight:bold;margin:6px 0;">📡 Operators in Ghana — tap one to see its bundles & airtime</div>
+<div id="intlGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:8px;"><p style="color:#FFD700;">Loading operators via Kratis…</p></div>
+<div id="intl-products" style="margin-top:18px;"></div>
+<div id="intl-bundle" class="view hidden"></div>
+<div id="intl-airtime"></div>
 <script>
+let INTL_OPS=[]; let INTL_SELECTED=null; let INTL_MODE='airtime';
+function showIntl(t){ INTL_MODE=t;
+ document.getElementById('btn-airtime').style.background = t==='airtime' ? '#FFD700' : '#333';
+ document.getElementById('btn-airtime').style.color = t==='airtime' ? '#000' : '#fff';
+ document.getElementById('btn-bundle').style.background = t==='bundle' ? '#FFD700' : '#333';
+ document.getElementById('btn-bundle').style.color = t==='bundle' ? '#000' : '#fff';
+ document.getElementById('intlType').value = t==='airtime' ? 'airtime' : (t==='bundle' ? 'bundle' : 'all');
+ if(INTL_SELECTED) showIntlProducts(INTL_SELECTED); else loadIntlOperators();
+}
+function intlUnwrap(d){ if(!d) return []; if(Array.isArray(d)) return d; if(Array.isArray(d.data)) return d.data; if(Array.isArray(d.content)) return d.content; if(d.data && typeof d.data==='object') return [d.data]; return [d]; }
+function intlMoney(v, cur){ if(v==null||v==='') return ''; const n=Number(v); if(isNaN(n)) return String(v); return (cur||'USD')+' '+n.toFixed(2); }
+async function loadIntlOperators(){
+ const country=document.getElementById('intlCountry').value;
+ const grid=document.getElementById('intlGrid');
+ const title=document.getElementById('intl-operator-title');
+ const search=(document.getElementById('intlSearch').value||'').toLowerCase();
+ if(country==='GH_ALL'){ grid.innerHTML='<p style="color:#aaa;">Pick a country above, or use the phone-number box to auto-detect an operator.</p>'; return; }
+ title.textContent='📡 Operators — loading…';
+ grid.innerHTML='<p style="color:#FFD700;">Loading operators via Kratis…</p>';
+ try{
+  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operators?country=${country}`));
+  const j=await res.json(); const list=intlUnwrap(j);
+  INTL_OPS=list;
+  let filtered=list.filter(o=>{ const n=((o.name||o.operatorName||'')+' '+(o.country||'')).toLowerCase(); return !search || n.includes(search); });
+  if(!filtered.length){ grid.innerHTML='<p style="color:#aaa;">No operators found. Try another country.</p>'; title.textContent='📡 Operators'; return; }
+  title.textContent='📡 Operators — tap one to see its bundles & airtime ('+filtered.length+')';
+  grid.innerHTML=filtered.map((o,i)=>{
+   const idx=INTL_OPS.indexOf(o);
+   const name=o.name||o.operatorName||('Operator '+(o.operatorId||o.id||''));
+   const logo=o.logoUrls && o.logoUrls[0] ? `<img src="${o.logoUrls[0]}" style="width:70px;height:36px;object-fit:contain;" />` : `<div style="font-size:32px;">📱</div>`;
+   const badges=[o.supportsLocalAmounts?'Local amounts':'', o.supportsGeographicalRecharge?'Geo':'', o.denominationType||''].filter(Boolean).join(' • ');
+   return `<div onclick="showIntlProducts(${idx})" style="background:#111;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;cursor:pointer;">
+    ${logo}<div style="color:#fff;font-size:12px;margin-top:6px;font-weight:bold;">${name}</div>
+    <div style="color:#aaa;font-size:10px;">${o.country?.isoName||o.country?.name||country} ${o.country?.callingCodes? '+'+o.country.callingCodes[0]:''}</div>
+    <div style="color:#FFD700;font-size:10px;margin-top:4px;">${badges}</div>
+    <div style="margin-top:8px;"><span style="background:#FFD700;color:#000;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:bold;">View Bundles →</span></div></div>`;
+  }).join('');
+ }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">Could not load operators — is your emulator black window still open? Check proxy, then hard refresh (Ctrl+Shift+R).</p>'; }
+}
+async function showIntlProducts(idx){
+ const o=INTL_OPS[idx]; if(!o) return; INTL_SELECTED=o;
+ const opId=o.operatorId||o.id;
+ const box=document.getElementById('intl-products');
+ const name=o.name||o.operatorName||'Operator';
+ box.innerHTML=`<div style="background:#111;border:1px solid #FFD700;border-radius:14px;padding:14px;"><h3 style="color:#FFD700;margin:0;">${name} — Bundles & Airtime</h3><p style="color:#aaa;font-size:12px;">Tap a card to buy. No money is taken until you confirm on the next screen.</p><div id="intlProductGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px;"><p style="color:#FFD700;">Loading products…</p></div></div>`;
+ document.getElementById('intl-products').scrollIntoView({behavior:'smooth'});
+ try{
+  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator-products?operatorId=${opId}`));
+  const j=await res.json(); const all=intlUnwrap(j);
+  // Reloadly returns operator object with fixedAmounts / bundles etc, or a list
+  let items=[];
+  all.forEach(x=>{
+   if(Array.isArray(x.fixedAmounts)) x.fixedAmounts.forEach(a=>items.push({kind:'Airtime', name:name+' Airtime', amount:a, price:a, validity:'', id:opId}));
+   if(Array.isArray(x.bundles)) x.bundles.forEach(b=>items.push({kind:'Bundle', name:b.name||b.plan||'Bundle', amount:b.price||b.amount||'', price:b.price||b.amount||'', validity:b.validity||b.validityPeriod||'', id:b.id||opId, raw:b}));
+   if(Array.isArray(x.data)) x.data.forEach(b=>items.push({kind:'Bundle', name:b.name||'Data', amount:b.price||'', price:b.price||'', validity:b.validity||'', id:b.id||opId}));
+   if(x.operatorId && !x.fixedAmounts && !x.bundles) items.push({kind:'Airtime', name:name+' Airtime', amount:x.suggestedAmounts?.[0]||'', price:'', validity:''});
+   if(typeof x.amount==='number' && x.name) items.push({kind:x.kind||'Airtime', name:x.name, amount:x.amount, price:x.price||x.amount, validity:x.validity||''});
+  });
+  // Fallback: if operator object has denomination ranges, show custom-amount card
+  if(!items.length && o.fixedAmounts?.length){ o.fixedAmounts.forEach(a=>items.push({kind:'Airtime',name:name+' Airtime',amount:a,price:a,validity:''})); }
+  if(!items.length){ document.getElementById('intlProductGrid').innerHTML='<p style="color:#aaa;">This operator has no fixed products in Sandbox — use the phone-number box above to check live amounts, or try another operator.</p>'; return; }
+  const mode=document.getElementById('intlType').value;
+  let shown=items.filter(it=> mode==='all' || (mode==='airtime' ? it.kind==='Airtime' : it.kind==='Bundle'));
+  if(!shown.length) shown=items;
+  document.getElementById('intlProductGrid').innerHTML=shown.slice(0,60).map(it=>{
+   const label = it.kind==='Bundle' ? '📦 Bundle' : '📱 Airtime';
+   const priceTxt = it.price ? intlMoney(it.price, o.destinationCurrencyCode||o.currency||'USD') : 'See price at checkout';
+   return `<div style="background:#0a0a0a;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;">
+    <div style="color:#FFD700;font-size:11px;font-weight:bold;">${label}</div>
+    <div style="color:#fff;font-size:13px;margin:6px 0;font-weight:bold;">${it.name}</div>
+    <div style="color:#aaa;font-size:11px;">${it.validity||''}</div>
+    <div style="color:#FFD700;font-size:12px;margin:6px 0;font-weight:bold;">${priceTxt}</div>
+    <button onclick="buyIntlProduct(${opId},'${String(it.name).replace(/'/g,'')}','${it.amount}','${it.kind}')" style="background:#FFD700;color:#000;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;width:100%;">Buy</button></div>`;
+  }).join('');
+ }catch(e){ document.getElementById('intlProductGrid').innerHTML='<p style="color:#ff6b6b;">Could not load products — emulator / proxy check, then retry.</p>'; }
+}
+function buyIntlProduct(opId, pname, amount, kind){
+ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Not connected yet.\\n\\nStart the emulator, set the proxy, hard refresh.\\nNo money will be taken until connected.'); return; }
+ const phone=document.getElementById('intPhone').value||'';
+ const cc=document.getElementById('ccode').value||'233';
+ const okBuy=confirm('Confirm '+kind+'\\n\\n'+pname+'\\nAmount: '+amount+'\\nOperator ID: '+opId+'\\nPhone: +'+cc+phone+'\\n\\nWallet debit + Kratis order will be added next.\\n\\nPress OK to continue (Sandbox test — no real money).');
+ if(!okBuy) return;
+ alert('✅ Sandbox test noted.\\n\\nNext step we are adding: wallet debit + real /api/reloadly/topup order + save to History.\\nTell me in chat: "add checkout" and I will wire it.');
+}
 async function checkBundle(){
-  let cc=document.getElementById('ccode2').value;
-  let ph=document.getElementById('bundlePhone').value;
-  if(!ph){alert('Enter number');return;}
-  let full='+'+cc+ph;
-  document.getElementById('bundleList').innerHTML='<p style="color:#FFD700;">Checking '+full+' bundles via Kratis...</p>';
-  try{
-    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/bundles?phone=${encodeURIComponent(full)}`));
-    const data=await res.json();
-    let html='';
-    data.forEach(b=>{ html+=`<div style="background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;"><div><b>${b.name||b.plan}</b><br><small style="color:#888">${b.validity||''}</small></div><button onclick="buyBundle('${b.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;">Buy ${b.price||''}</button></div>`; });
-    document.getElementById('bundleList').innerHTML=html||'<p style="color:#aaa;">No bundle for this number yet</p>';
-  }catch(e){ document.getElementById('bundleList').innerHTML='<p style="color:#ff6b6b;">Kratis service not connected yet</p>'; }
+ let cc=document.getElementById('ccode').value;
+ let ph=document.getElementById('intPhone').value;
+ if(!ph){alert('Enter number');return;}
+ let full='+'+cc+ph;
+ document.getElementById('reloadlyList').innerHTML='<p style="color:#FFD700;">Checking '+full+' bundles via Kratis…</p>';
+ try{
+  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator?phone=${encodeURIComponent(full)}`));
+  const j=await res.json(); const op=intlUnwrap(j)[0]||j.data||j;
+  const idx=INTL_OPS.findIndex(x=>(x.operatorId||x.id)===(op.operatorId||op.id));
+  if(idx>=0) showIntlProducts(idx);
+  else { INTL_OPS=[op]; showIntlProducts(0); }
+  document.getElementById('reloadlyList').innerHTML='<p style="color:#2ecc71;">✅ Detected: '+(op.name||op.operatorName||'Operator')+'</p>';
+ }catch(e){ document.getElementById('reloadlyList').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet — check emulator / proxy.</p>'; }
 }
-function buyBundle(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Kratis not connected yet.\n\nPlease try again in a moment.\nNo money will be taken until connected.'); return; } alert('✅ Kratis Connected.\nBundle '+id+' — checkout (wallet debit) will continue on the next screen.\nNext step: add payment confirm screen.'); }
+function checkReloadly(){ checkBundle(); }
+setTimeout(()=>{ if(document.getElementById('view-intl') && !document.getElementById('view-intl').classList.contains('hidden')) loadIntlOperators(); }, 500);
 </script>
 </div>
-
-</div>
-
-<script>
-function showIntl(t){
-document.getElementById('intl-airtime').classList.toggle('hidden', t!=='airtime');
-document.getElementById('intl-bundle').classList.toggle('hidden', t!=='bundle');
-document.getElementById('btn-airtime').style.background = t==='airtime' ? '#FFD700' : '#333';
-document.getElementById('btn-airtime').style.color = t==='airtime' ? '#000' : '#fff';
-document.getElementById('btn-bundle').style.background = t==='bundle' ? '#FFD700' : '#333';
-document.getElementById('btn-bundle').style.color = t==='bundle' ? '#000' : '#fff';
-}
-function checkKratis(){
-let cc = document.getElementById('ccode').value;
-let ph = document.getElementById('intPhone').value;
-if(!ph){alert('Enter number'); return;}
-let full = '+'+cc+ph;
-document.getElementById('kratisList').innerHTML = '<p style="color:#FFD700;">Checking '+full+' via Kratis - operators & amounts...</p>';
-// Backend call: /api/reloadly/operator?phone=full
-}
-</script>
 
 <div id="view-gift" class="view hidden">
-<h3>🎁 Gift Cards — Gaming Cards Inside Gift Cards — Powered by Kratis</h3>
+<h3>🎁 Gift Cards — Gaming Cards Inside Gift Cards — Powered by Reloadly</h3>
 
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
 <select id="giftCountry" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
@@ -593,8 +646,8 @@ document.getElementById('kratisList').innerHTML = '<p style="color:#FFD700;">Che
 </div>
 
 <div id="giftGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:15px;">
-<!-- Gift cards from Kratis will load here like video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc -->
-<div style="color:#aaa;text-align:center;padding:20px;grid-column:1/-1;">Loading gift cards from Kratis... (like your video: Airbnb US, Razer Gold GH, Roblox US, Xbox US, PUBG Mobile, etc)</div>
+<!-- Gift cards from Reloadly API will load here like video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc -->
+<div style="color:#aaa;text-align:center;padding:20px;grid-column:1/-1;">Loading gift cards from Reloadly API... (like your video: Airbnb US, Razer Gold GH, Roblox US, Xbox US, PUBG Mobile, etc)</div>
 </div>
 
 </div>
@@ -606,11 +659,11 @@ async function loadGiftCards(){
   const globalProd = document.getElementById('globalToggle').checked;
   const search = document.getElementById('giftSearch').value;
   
-  document.getElementById('giftGrid').innerHTML = '<p style="color:#FFD700;">Loading '+country+' - '+category+' via Kratis...</p>';
+  document.getElementById('giftGrid').innerHTML = '<p style="color:#FFD700;">Loading '+country+' - '+category+' via Reloadly API...</p>';
   
-  // Backend call to Kratis Gift Cards API
+  // Backend call to Reloadly Gift Cards API
   // Example: GET /api/reloadly/giftcards?country=Ghana&category=All&search=&global=true
-  // Your backend should call: https://giftcards.kratis.com/products?countryCode=GH etc with your API key
+  // Your backend should call: https://giftcards.reloadly.com/products?countryCode=GH etc with your API key
   
   try{
     // TODO: Replace with your actual API endpoint
@@ -642,7 +695,7 @@ async function loadGiftCards(){
 }
 
 function searchGiftCards(){ loadGiftCards(); }
-function buyGiftCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Kratis not connected yet. Please try again in a moment.'); return; } alert('✅ Kratis Connected.\nGift Card '+id+' — checkout (wallet debit) will continue on the next screen.'); }
+function buyGiftCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Reloadly not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Reloadly Connected.\nGift Card '+id+' — checkout (wallet debit + Reloadly order) goes through /api/reloadly/giftcards/order.'); }
 
 document.getElementById('giftCountry')?.addEventListener('change', loadGiftCards);
 document.getElementById('giftCategory')?.addEventListener('change', loadGiftCards);
@@ -680,32 +733,32 @@ setTimeout(loadGiftCards, 1000);
 async function loadESIM(){
   const region=document.getElementById('esimRegion').value;
   const size=document.getElementById('esimSize').value;
-  document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis...</p>';
+  document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Reloadly...</p>';
   try{
     const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`));
     const data=await res.json();
     let html='';
     data.forEach(e=>{ html+=`<div style="background:#111;border:1px solid #333;border-radius:12px;padding:14px;"><b>${e.name||region+' eSIM'}</b><br><small style="color:#888">${e.validity||'30 days'}</small><br><button onclick="buyESIM('${e.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Buy ${e.price||''}</button></div>`; });
     document.getElementById('esimGrid').innerHTML=html||'<p style="color:#aaa;">No eSIM found</p>';
-  }catch(e){ document.getElementById('esimGrid').innerHTML='<p style="color:#ff6b6b;">Kratis service not connected yet</p>'; }
+  }catch(e){ document.getElementById('esimGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/esim</p>'; }
 }
 function buyESIM(id){ alert('Buy eSIM ID: '+id+' - QR code go send give email'); }
 
 async function loadVCards(){
   const amt=document.getElementById('vcardAmt').value;
-  document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Kratis Swype...</p>';
+  document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Reloadly Swype...</p>';
   try{
     const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/prepaid-cards?amount=${amt}`));
     const data=await res.json();
     let html='';
     data.forEach(c=>{ html+=`<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:16px;"><b>💳 ${c.name||'Swype Visa'}</b><br><small style="color:#aaa">\$${amt} • Virtual</small><br><button onclick="buyVCard('${c.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Create Card</button></div>`; });
     document.getElementById('vcardGrid').innerHTML=html||'<p style="color:#aaa;">No card found</p>';
-  }catch(e){ document.getElementById('vcardGrid').innerHTML='<p style="color:#ff6b6b;">Kratis service not connected yet</p>'; }
+  }catch(e){ document.getElementById('vcardGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/prepaid-cards</p>'; }
 }
-function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Kratis not connected yet. Please try again in a moment.'); return; } alert('✅ Kratis Connected.\nVirtual Card '+id+' — creation will continue on the next screen.'); }
+function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Reloadly not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Reloadly Connected.\nVirtual Card '+id+' — creation goes through /api/reloadly/prepaid-cards. Enable Prepaid Cards in your Reloadly dashboard first.'); }
 </script>
 <div id="view-utility" class="view hidden">
-<h3>💡 Utility Payments — Electricity, Water, TV, Internet — Powered by Kratis</h3>
+<h3>💡 Utility Payments — Electricity, Water, TV, Internet — Powered by Reloadly</h3>
 
 <div style="background:#111;border:1px solid #FFD700;border-radius:14px;padding:18px;max-width:650px;">
 <p style="color:#aaa;font-size:13px;">Follow the steps below to make utility payments in seconds.</p>
@@ -732,7 +785,7 @@ function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ 
 
 <div id="utilityList" style="margin-top:15px;display:flex;flex-direction:column;gap:8px;">
 <!-- From your video: Boja Electricity Prepaid Nigeria, Aloja Electricity Prepaid Nigeria, Eko Electricity Prepaid Nigeria etc -->
-<div style="color:#FFD700;text-align:center;padding:20px;">Loading billers from Kratis... (like your video: Boja Electricity Prepaid Nigeria - POSTPAID, etc)</div>
+<div style="color:#FFD700;text-align:center;padding:20px;">Loading billers from Reloadly API... (like your video: Boja Electricity Prepaid Nigeria - POSTPAID, etc)</div>
 </div>
 
 <button id="utilityContinue" style="width:100%;background:#7b2cf0;color:#fff;border:none;padding:12px;border-radius:8px;font-weight:bold;margin-top:15px;display:none;">Continue</button>
@@ -747,10 +800,10 @@ async function loadUtility(){
   const billerType = document.getElementById('billerType').value;
   const serviceType = document.getElementById('serviceType').value;
   
-  document.getElementById('utilityList').innerHTML = '<p style="color:#FFD700;">Searching '+billerType+' - '+serviceType+' via Kratis...</p>';
+  document.getElementById('utilityList').innerHTML = '<p style="color:#FFD700;">Searching '+billerType+' - '+serviceType+' via Reloadly API...</p>';
   
   // Backend: GET /api/reloadly/utility?search=&billerType=Electricity&serviceType=Prepaid
-  // Kratis: https://utilities.kratis.com/billers?countryCode=NG&type=electricity etc
+  // Reloadly API: https://utilities.reloadly.com/billers?countryCode=NG&type=electricity etc
   
   try{
     const res = await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`));
@@ -1166,28 +1219,28 @@ const PRODUCTS=[
   {id:'tele_gb_50',cat:'GHANA_GB',sub:'Telecel GB',name:'Telecel GB 50GB',desc:'Telecel Ghana GB',country:'Ghana',prices:{USER:153.2,AGENT:152.2,DEALER:151.7}},
   {id:'tele_gb_100',cat:'GHANA_GB',sub:'Telecel GB',name:'Telecel GB 100GB',desc:'Telecel Ghana GB',country:'Ghana',prices:{USER:296,AGENT:295,DEALER:294.5}},
 
-// INTERNATIONAL - NEW: Airtime via Kratis (All Countries), Bundle Coming Soon
-    {id:'intl_airtime_dynamic',cat:'INTL',sub:'Airtime',name:'International Airtime - All Countries via Kratis',desc:'Auto-detect operator via phone - Kratis',country:'ALL',type:'Airtime',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Kratis'},
+// INTERNATIONAL - NEW: Airtime via Reloadly API (All Countries), Bundle Coming Soon
+    {id:'intl_airtime_dynamic',cat:'INTL',sub:'Airtime',name:'International Airtime - All Countries via Reloadly',desc:'Auto-detect operator via phone - Reloadly API',country:'ALL',type:'Airtime',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Reloadly'},
 
-    // Bundle - Coming Soon placeholders (will be enabled later via Kratis)
+    // Bundle - Coming Soon placeholders (will be enabled later via Reloadly)
     {id:'gh_bundle_coming',cat:'INTL',sub:'Bundle',name:'Ghana Bundle - Coming Soon',desc:'Normal Bundle For All Countries - Coming Soon',country:'Ghana',type:'Bundle',comingSoon:true,prices:{USER:0,AGENT:0,DEALER:0}},
     {id:'ng_bundle_coming',cat:'INTL',sub:'Bundle',name:'Nigeria Bundle - Coming Soon',desc:'Normal Bundle Nigeria - Coming Soon',country:'Nigeria',type:'Bundle',comingSoon:true,prices:{USER:0,AGENT:0,DEALER:0}},
     {id:'usa_bundle_coming',cat:'INTL',sub:'Bundle',name:'USA Bundle - Coming Soon',desc:'International Bundle USA - Coming Soon',country:'USA',type:'Bundle',comingSoon:true,prices:{USER:0,AGENT:0,DEALER:0}},
     {id:'uk_bundle_coming',cat:'INTL',sub:'Bundle',name:'UK Bundle - Coming Soon',desc:'International Bundle UK - Coming Soon',country:'UK',type:'Bundle',comingSoon:true,prices:{USER:0,AGENT:0,DEALER:0}},
 
-    // Keep Airtime static as fallback (if Kratis offline)
+    // Keep Airtime static as fallback (if Reloadly offline)
     {id:'gh_air_5',cat:'INTL',sub:'Airtime',name:'Ghana Airtime GHS 5',desc:'Ghana Airtime',country:'Ghana',type:'Airtime',prices:{USER:6,AGENT:5.5,DEALER:5}},
     {id:'ng_air_1000',cat:'INTL',sub:'Airtime',name:'Nigeria Airtime NGN 1000',desc:'Nigeria Airtime',country:'Nigeria',type:'Airtime',prices:{USER:12,AGENT:11,DEALER:10.5}},
- // GIFT CARDS - DYNAMIC via Kratis (like your video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc)
-    {id:'gift_dynamic_kratis',cat:'GIFT',sub:'All Categories',name:'Gift Cards - All via Kratis',desc:'Dynamic: Airbnb US, Razer Gold GH, Jawaker GH, Roblox US, Xbox US, PUBG, Hotels.com, Nintendo, etc',country:'ALL',giftCat:'All Categories',type:'GiftCard',isDynamic:true,comingSoon:false,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Kratis Gift-cards API - Ghana + All Countries + Global products toggle'},
+ // GIFT CARDS - DYNAMIC via Reloadly API (like your video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc)
+    {id:'gift_dynamic_reloadly',cat:'GIFT',sub:'All Categories',name:'Gift Cards - All via Reloadly API',desc:'Dynamic: Airbnb US, Razer Gold GH, Jawaker GH, Roblox US, Xbox US, PUBG, Hotels.com, Nintendo, etc',country:'ALL',giftCat:'All Categories',type:'GiftCard',isDynamic:true,comingSoon:false,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Reloadly Gift-cards API - Ghana + All Countries + Global products toggle'},
 
-    // Keep 3 fallback static if Kratis offline
+    // Keep 3 fallback static if Reloadly offline
     {id:'gift_amazon_25',cat:'GIFT',sub:'Shopping',name:'Amazon Gift $25',desc:'Gift Card USA',country:'USA',giftCat:'Shopping',prices:{USER:30,AGENT:28,DEALER:27}},
     {id:'gift_google_10',cat:'GIFT',sub:'Payment Cards',name:'Google Play $10',desc:'Payment Cards',country:'USA',giftCat:'Payment Cards',prices:{USER:15,AGENT:13,DEALER:12}},
     {id:'gift_steam_20',cat:'GIFT',sub:'Gaming',name:'Steam Wallet $20',desc:'Gaming Card - Gaming',country:'USA',giftCat:'Gaming',prices:{USER:25,AGENT:23,DEALER:22}},
 
-// UTILITY PAYMENTS - DYNAMIC via Kratis (Electricity, Water, TV, Internet - Prepaid/Postpaid)
-    {id:'util_dynamic_kratis',cat:'UTILITY',sub:'All Biller Types',name:'Utility Payments - All via Kratis',desc:'Dynamic: Electricity Bill Payments, Water Bill Payments, TV Bill Payments, Internet Bill Payments - Prepaid/Postpaid - All Countries',country:'ALL',type:'Utility',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Kratis Utility API - Search biller name + Filter by Type'},
+// UTILITY PAYMENTS - DYNAMIC via Reloadly API (Electricity, Water, TV, Internet - Prepaid/Postpaid)
+    {id:'util_dynamic_reloadly',cat:'UTILITY',sub:'All Biller Types',name:'Utility Payments - All via Reloadly API',desc:'Dynamic: Electricity Bill Payments, Water Bill Payments, TV Bill Payments, Internet Bill Payments - Prepaid/Postpaid - All Countries',country:'ALL',type:'Utility',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Reloadly Utility API - Search biller name + Filter by Type'},
 
     // Fallback static for Ghana
     {id:'util_elec_pre_gh',cat:'UTILITY',sub:'Electricity Bill Payments',service:'Prepaid',name:'Ghana ECG Prepaid',desc:'Electricity Bill Ghana',country:'Ghana',type:'Prepaid',prices:{USER:0,AGENT:0,DEALER:0}},
