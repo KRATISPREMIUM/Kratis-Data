@@ -553,7 +553,7 @@ setTimeout(()=>{ const v=document.getElementById('view-intl'); if(v&&!v.classLis
 </div>
 
 <div id="view-gift" class="view hidden">
-<h3>🎁 Gift Cards — Gaming Cards Inside Gift Cards — Powered by Reloadly</h3>
+<h3>🎁 Gift Cards — Gaming Cards Inside Gift Cards — Powered by Kratis</h3>
 
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
 <select id="giftCountry" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
@@ -585,8 +585,8 @@ setTimeout(()=>{ const v=document.getElementById('view-intl'); if(v&&!v.classLis
 </div>
 
 <div id="giftGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:15px;">
-<!-- Gift cards from Reloadly API will load here like video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc -->
-<div style="color:#aaa;text-align:center;padding:20px;grid-column:1/-1;">Loading gift cards from Reloadly API... (like your video: Airbnb US, Razer Gold GH, Roblox US, Xbox US, PUBG Mobile, etc)</div>
+<!-- Gift cards from Kratis API will load here like video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc -->
+<div style="color:#aaa;text-align:center;padding:20px;grid-column:1/-1;">Loading gift cards from Kratis... (like your video: Airbnb US, Razer Gold GH, Roblox US, Xbox US, PUBG Mobile, etc)</div>
 </div>
 
 </div>
@@ -598,7 +598,7 @@ async function loadGiftCards(){
   const globalProd = document.getElementById('globalToggle').checked;
   const search = document.getElementById('giftSearch').value;
   
-  document.getElementById('giftGrid').innerHTML = '<p style="color:#FFD700;">Loading '+country+' - '+category+' via Reloadly API...</p>';
+  document.getElementById('giftGrid').innerHTML = '<p style="color:#FFD700;">Loading '+country+' - '+category+' via Kratis...</p>';
   
   // Backend call to Reloadly Gift Cards API
   // Example: GET /api/reloadly/giftcards?country=Ghana&category=All&search=&global=true
@@ -634,7 +634,7 @@ async function loadGiftCards(){
 }
 
 function searchGiftCards(){ loadGiftCards(); }
-function buyGiftCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Reloadly not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Reloadly Connected.\nGift Card '+id+' — checkout (wallet debit + Reloadly order) goes through /api/reloadly/giftcards/order.'); }
+function buyGiftCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Kratis not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Kratis Connected.\nGift Card '+id+' — checkout (wallet debit + Reloadly order) goes through /api/reloadly/giftcards/order.'); }
 
 document.getElementById('giftCountry')?.addEventListener('change', loadGiftCards);
 document.getElementById('giftCategory')?.addEventListener('change', loadGiftCards);
@@ -672,7 +672,7 @@ setTimeout(loadGiftCards, 1000);
 async function loadESIM(){
   const region=document.getElementById('esimRegion').value;
   const size=document.getElementById('esimSize').value;
-  document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Reloadly...</p>';
+  document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis...</p>';
   try{
     const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`));
     const data=await res.json();
@@ -685,7 +685,7 @@ function buyESIM(id){ alert('Buy eSIM ID: '+id+' - QR code go send give email');
 
 async function loadVCards(){
   const amt=document.getElementById('vcardAmt').value;
-  document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Reloadly Swype...</p>';
+  document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Kratis Swype...</p>';
   try{
     const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/prepaid-cards?amount=${amt}`));
     const data=await res.json();
@@ -694,10 +694,10 @@ async function loadVCards(){
     document.getElementById('vcardGrid').innerHTML=html||'<p style="color:#aaa;">No card found</p>';
   }catch(e){ document.getElementById('vcardGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/prepaid-cards</p>'; }
 }
-function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Reloadly not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Reloadly Connected.\nVirtual Card '+id+' — creation goes through /api/reloadly/prepaid-cards. Enable Prepaid Cards in your Reloadly dashboard first.'); }
+function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Kratis not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Kratis Connected.\nVirtual Card '+id+' — creation goes through /api/reloadly/prepaid-cards. Enable Prepaid Cards in your Reloadly dashboard first.'); }
 </script>
 <div id="view-utility" class="view hidden">
-<h3>💡 Utility Payments — Electricity, Water, TV, Internet — Powered by Reloadly</h3>
+<h3>💡 Utility Payments — Electricity, Water, TV, Internet — Powered by Kratis</h3>
 
 <div style="background:#111;border:1px solid #FFD700;border-radius:14px;padding:18px;max-width:650px;">
 <p style="color:#aaa;font-size:13px;">Follow the steps below to make utility payments in seconds.</p>
@@ -724,7 +724,7 @@ function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ 
 
 <div id="utilityList" style="margin-top:15px;display:flex;flex-direction:column;gap:8px;">
 <!-- From your video: Boja Electricity Prepaid Nigeria, Aloja Electricity Prepaid Nigeria, Eko Electricity Prepaid Nigeria etc -->
-<div style="color:#FFD700;text-align:center;padding:20px;">Loading billers from Reloadly API... (like your video: Boja Electricity Prepaid Nigeria - POSTPAID, etc)</div>
+<div style="color:#FFD700;text-align:center;padding:20px;">Loading billers from Kratis... (like your video: Boja Electricity Prepaid Nigeria - POSTPAID, etc)</div>
 </div>
 
 <button id="utilityContinue" style="width:100%;background:#7b2cf0;color:#fff;border:none;padding:12px;border-radius:8px;font-weight:bold;margin-top:15px;display:none;">Continue</button>
@@ -739,7 +739,7 @@ async function loadUtility(){
   const billerType = document.getElementById('billerType').value;
   const serviceType = document.getElementById('serviceType').value;
   
-  document.getElementById('utilityList').innerHTML = '<p style="color:#FFD700;">Searching '+billerType+' - '+serviceType+' via Reloadly API...</p>';
+  document.getElementById('utilityList').innerHTML = '<p style="color:#FFD700;">Searching '+billerType+' - '+serviceType+' via Kratis...</p>';
   
   // Backend: GET /api/reloadly/utility?search=&billerType=Electricity&serviceType=Prepaid
   // Reloadly API: https://utilities.reloadly.com/billers?countryCode=NG&type=electricity etc
@@ -1158,10 +1158,10 @@ const PRODUCTS=[
   {id:'tele_gb_50',cat:'GHANA_GB',sub:'Telecel GB',name:'Telecel GB 50GB',desc:'Telecel Ghana GB',country:'Ghana',prices:{USER:153.2,AGENT:152.2,DEALER:151.7}},
   {id:'tele_gb_100',cat:'GHANA_GB',sub:'Telecel GB',name:'Telecel GB 100GB',desc:'Telecel Ghana GB',country:'Ghana',prices:{USER:296,AGENT:295,DEALER:294.5}},
 
-// INTERNATIONAL - NEW: Airtime via Reloadly API (All Countries), Bundle Coming Soon
-    {id:'intl_airtime_dynamic',cat:'INTL',sub:'Airtime',name:'International Airtime - All Countries via Reloadly',desc:'Auto-detect operator via phone - Reloadly API',country:'ALL',type:'Airtime',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Reloadly'},
+// INTERNATIONAL - NEW: Airtime via Kratis (All Countries), Bundle Coming Soon
+    {id:'intl_airtime_dynamic',cat:'INTL',sub:'Airtime',name:'International Airtime - All Countries via Kratis',desc:'Auto-detect operator via phone - Kratis',country:'ALL',type:'Airtime',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Kratis'},
 
-    // Bundle - Coming Soon placeholders (will be enabled later via Reloadly)
+    // Bundle - Coming Soon placeholders (will be enabled later via Kratis)
     {id:'gh_bundle_coming',cat:'INTL',sub:'Bundle',name:'Ghana Bundle - Coming Soon',desc:'Normal Bundle For All Countries - Coming Soon',country:'Ghana',type:'Bundle',comingSoon:true,prices:{USER:0,AGENT:0,DEALER:0}},
     {id:'ng_bundle_coming',cat:'INTL',sub:'Bundle',name:'Nigeria Bundle - Coming Soon',desc:'Normal Bundle Nigeria - Coming Soon',country:'Nigeria',type:'Bundle',comingSoon:true,prices:{USER:0,AGENT:0,DEALER:0}},
     {id:'usa_bundle_coming',cat:'INTL',sub:'Bundle',name:'USA Bundle - Coming Soon',desc:'International Bundle USA - Coming Soon',country:'USA',type:'Bundle',comingSoon:true,prices:{USER:0,AGENT:0,DEALER:0}},
@@ -1170,16 +1170,16 @@ const PRODUCTS=[
     // Keep Airtime static as fallback (if Reloadly offline)
     {id:'gh_air_5',cat:'INTL',sub:'Airtime',name:'Ghana Airtime GHS 5',desc:'Ghana Airtime',country:'Ghana',type:'Airtime',prices:{USER:6,AGENT:5.5,DEALER:5}},
     {id:'ng_air_1000',cat:'INTL',sub:'Airtime',name:'Nigeria Airtime NGN 1000',desc:'Nigeria Airtime',country:'Nigeria',type:'Airtime',prices:{USER:12,AGENT:11,DEALER:10.5}},
- // GIFT CARDS - DYNAMIC via Reloadly API (like your video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc)
-    {id:'gift_dynamic_reloadly',cat:'GIFT',sub:'All Categories',name:'Gift Cards - All via Reloadly API',desc:'Dynamic: Airbnb US, Razer Gold GH, Jawaker GH, Roblox US, Xbox US, PUBG, Hotels.com, Nintendo, etc',country:'ALL',giftCat:'All Categories',type:'GiftCard',isDynamic:true,comingSoon:false,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Reloadly Gift-cards API - Ghana + All Countries + Global products toggle'},
+ // GIFT CARDS - DYNAMIC via Kratis (like your video: Airbnb, Razer Gold GH, Jawaker, Roblox, Xbox, PUBG, Hotels.com, etc)
+    {id:'gift_dynamic_reloadly',cat:'GIFT',sub:'All Categories',name:'Gift Cards - All via Kratis',desc:'Dynamic: Airbnb US, Razer Gold GH, Jawaker GH, Roblox US, Xbox US, PUBG, Hotels.com, Nintendo, etc',country:'ALL',giftCat:'All Categories',type:'GiftCard',isDynamic:true,comingSoon:false,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Kratis Gift-cards API - Ghana + All Countries + Global products toggle'},
 
     // Keep 3 fallback static if Reloadly offline
     {id:'gift_amazon_25',cat:'GIFT',sub:'Shopping',name:'Amazon Gift $25',desc:'Gift Card USA',country:'USA',giftCat:'Shopping',prices:{USER:30,AGENT:28,DEALER:27}},
     {id:'gift_google_10',cat:'GIFT',sub:'Payment Cards',name:'Google Play $10',desc:'Payment Cards',country:'USA',giftCat:'Payment Cards',prices:{USER:15,AGENT:13,DEALER:12}},
     {id:'gift_steam_20',cat:'GIFT',sub:'Gaming',name:'Steam Wallet $20',desc:'Gaming Card - Gaming',country:'USA',giftCat:'Gaming',prices:{USER:25,AGENT:23,DEALER:22}},
 
-// UTILITY PAYMENTS - DYNAMIC via Reloadly API (Electricity, Water, TV, Internet - Prepaid/Postpaid)
-    {id:'util_dynamic_reloadly',cat:'UTILITY',sub:'All Biller Types',name:'Utility Payments - All via Reloadly API',desc:'Dynamic: Electricity Bill Payments, Water Bill Payments, TV Bill Payments, Internet Bill Payments - Prepaid/Postpaid - All Countries',country:'ALL',type:'Utility',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Reloadly Utility API - Search biller name + Filter by Type'},
+// UTILITY PAYMENTS - DYNAMIC via Kratis (Electricity, Water, TV, Internet - Prepaid/Postpaid)
+    {id:'util_dynamic_reloadly',cat:'UTILITY',sub:'All Biller Types',name:'Utility Payments - All via Kratis',desc:'Dynamic: Electricity Bill Payments, Water Bill Payments, TV Bill Payments, Internet Bill Payments - Prepaid/Postpaid - All Countries',country:'ALL',type:'Utility',isDynamic:true,prices:{USER:0,AGENT:0,DEALER:0},note:'Fetched live from Kratis Utility API - Search biller name + Filter by Type'},
 
     // Fallback static for Ghana
     {id:'util_elec_pre_gh',cat:'UTILITY',sub:'Electricity Bill Payments',service:'Prepaid',name:'Ghana ECG Prepaid',desc:'Electricity Bill Ghana',country:'Ghana',type:'Prepaid',prices:{USER:0,AGENT:0,DEALER:0}},
