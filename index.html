@@ -477,8 +477,8 @@ body{padding-top:38px}
 <p style="color:#aaa;font-size:12px">Normal Bundles & Airtime for all countries. Pick a country → pick your operator → pick a bundle / airtime amount. Same style as Gift Cards.</p>
 
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
-<select id="intlCountry" onchange="loadIntlOperators()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
-<option value="GH">🇬🇭 Ghana</option><option value="NG">🇳🇬 Nigeria</option><option value="US">🇺🇸 USA</option><option value="GB">🇬🇧 UK</option><option value="ZA">🇿🇦 South Africa</option><option value="KE">🇰🇪 Kenya</option><option value="CI">🇨🇮 Ivory Coast</option><option value="IN">🇮🇳 India</option><option value="AE">🇦🇪 UAE</option><option value="CA">🇨🇦 Canada</option><option value="DE">🇩🇪 Germany</option><option value="FR">🇫🇷 France</option><option value="GH_ALL">🌍 All — type a number below</option>
+<select id="intlCountry" onchange="intlCountryChanged()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
+<option value="GH" selected>🇬🇭 Ghana</option><option value="NG">🇳🇬 Nigeria</option><option value="US">🇺🇸 USA</option><option value="GB">🇬🇧 UK</option><option value="ZA">🇿🇦 South Africa</option><option value="KE">🇰🇪 Kenya</option><option value="CI">🇨🇮 Ivory Coast</option><option value="IN">🇮🇳 India</option><option value="AE">🇦🇪 UAE</option><option value="CA">🇨🇦 Canada</option><option value="DE">🇩🇪 Germany</option><option value="FR">🇫🇷 France</option><option value="ALL">🌍 All countries — use phone box below</option>
 </select>
 <select id="intlType" onchange="loadIntlOperators()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
 <option value="all">All — Airtime + Bundles</option><option value="airtime">📱 Airtime only</option><option value="bundle">📦 Bundles / Data only</option>
@@ -490,7 +490,7 @@ body{padding-top:38px}
 <b style="color:#fff">Or enter a number — we auto-detect the operator</b>
 <div style="display:flex;gap:8px;margin-top:10px;">
 <select id="ccode" style="background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;width:135px;">
-<option value="233">Ghana +233</option><option value="234">Nigeria +234</option><option value="1">USA +1</option><option value="44">UK +44</option><option value="27">South Africa +27</option><option value="254">Kenya +254</option><option value="91">India +91</option><option value="971">UAE +971</option>
+<option value="233" selected>Ghana +233</option><option value="234">Nigeria +234</option><option value="1">USA +1</option><option value="44">UK +44</option><option value="27">South Africa +27</option><option value="254">Kenya +254</option><option value="91">India +91</option><option value="971">UAE +971</option>
 </select>
 <input id="intPhone" type="tel" placeholder="24 5678" style="flex:1;background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:8px;" />
 </div>
@@ -510,106 +510,45 @@ body{padding-top:38px}
 <div id="intl-airtime"></div>
 <script>
 let INTL_OPS=[]; let INTL_SELECTED=null; let INTL_MODE='airtime';
-function showIntl(t){ INTL_MODE=t;
- document.getElementById('btn-airtime').style.background = t==='airtime' ? '#FFD700' : '#333';
- document.getElementById('btn-airtime').style.color = t==='airtime' ? '#000' : '#fff';
- document.getElementById('btn-bundle').style.background = t==='bundle' ? '#FFD700' : '#333';
- document.getElementById('btn-bundle').style.color = t==='bundle' ? '#000' : '#fff';
- document.getElementById('intlType').value = t==='airtime' ? 'airtime' : (t==='bundle' ? 'bundle' : 'all');
- if(INTL_SELECTED) showIntlProducts(INTL_SELECTED); else loadIntlOperators();
-}
-function intlUnwrap(d){ if(!d) return []; if(Array.isArray(d)) return d; if(Array.isArray(d.data)) return d.data; if(Array.isArray(d.content)) return d.content; if(d.data && typeof d.data==='object') return [d.data]; return [d]; }
-function intlMoney(v, cur){ if(v==null||v==='') return ''; const n=Number(v); if(isNaN(n)) return String(v); return (cur||'USD')+' '+n.toFixed(2); }
+const INTL_CALLING={GH:'233',NG:'234',US:'1',GB:'44',ZA:'27',KE:'254',CI:'225',IN:'91',AE:'971',CA:'1',DE:'49',FR:'33'};
+const INTL_NAMES={GH:'Ghana',NG:'Nigeria',US:'USA',GB:'UK',ZA:'South Africa',KE:'Kenya',CI:'Ivory Coast',IN:'India',AE:'UAE',CA:'Canada',DE:'Germany',FR:'France'};
+function showIntl(x){ INTL_MODE=x;
+ document.getElementById('btn-airtime').style.background=x==='airtime'?'#FFD700':'#333'; document.getElementById('btn-airtime').style.color=x==='airtime'?'#000':'#fff';
+ document.getElementById('btn-bundle').style.background=x==='bundle'?'#FFD700':'#333'; document.getElementById('btn-bundle').style.color=x==='bundle'?'#000':'#fff';
+ document.getElementById('intlType').value=x==='airtime'?'airtime':(x==='bundle'?'bundle':'all');
+ if(INTL_SELECTED) showIntlProducts(INTL_SELECTED); else loadIntlOperators(); }
+function intlCountryChanged(){ const c=document.getElementById('intlCountry').value; const cc=document.getElementById('ccode'); if(INTL_CALLING[c]&&cc) cc.value=INTL_CALLING[c]; document.getElementById('intl-products').innerHTML=''; INTL_SELECTED=null; loadIntlOperators(); }
+function intlUnwrap(d){ if(!d) return []; if(Array.isArray(d)) return d; if(Array.isArray(d.data)) return d.data; if(Array.isArray(d.content)) return d.content; if(d.data&&typeof d.data==='object') return [d.data]; if(typeof d==='object'&&(d.operatorId||d.id||d.name)) return [d]; return []; }
+function intlOpName(o){ return o.name||o.operatorName||o.operator||o.displayName||('Operator '+(o.operatorId||o.id||'')); }
+function intlOpCountry(o){ const c=o.country||{}; return c.isoName||c.name||INTL_NAMES[document.getElementById('intlCountry').value]||''; }
+function intlOpLogo(o){ const u=(o.logoUrls&&o.logoUrls[0])||o.logoUrl||o.logo||''; if(u) return `<img src="${u}" onerror="this.style.display='none'" style="width:72px;height:38px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;" />`; const ini=intlOpName(o).split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); return `<div style="width:72px;height:38px;background:#FFD700;color:#000;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;margin:0 auto;">${ini}</div>`; }
+function intlMoney(v,cur){ if(v==null||v==='') return ''; const n=Number(v); if(isNaN(n)) return String(v); return (cur||'USD')+' '+n.toFixed(2); }
 async function loadIntlOperators(){
- const country=document.getElementById('intlCountry').value;
- const grid=document.getElementById('intlGrid');
- const title=document.getElementById('intl-operator-title');
- const search=(document.getElementById('intlSearch').value||'').toLowerCase();
- if(country==='GH_ALL'){ grid.innerHTML='<p style="color:#aaa;">Pick a country above, or use the phone-number box to auto-detect an operator.</p>'; return; }
- title.textContent='📡 Operators — loading…';
- grid.innerHTML='<p style="color:#FFD700;">Loading operators via Kratis…</p>';
- try{
-  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operators?country=${country}`));
-  const j=await res.json(); const list=intlUnwrap(j);
-  INTL_OPS=list;
-  let filtered=list.filter(o=>{ const n=((o.name||o.operatorName||'')+' '+(o.country||'')).toLowerCase(); return !search || n.includes(search); });
-  if(!filtered.length){ grid.innerHTML='<p style="color:#aaa;">No operators found. Try another country.</p>'; title.textContent='📡 Operators'; return; }
-  title.textContent='📡 Operators — tap one to see its bundles & airtime ('+filtered.length+')';
-  grid.innerHTML=filtered.map((o,i)=>{
-   const idx=INTL_OPS.indexOf(o);
-   const name=o.name||o.operatorName||('Operator '+(o.operatorId||o.id||''));
-   const logo=o.logoUrls && o.logoUrls[0] ? `<img src="${o.logoUrls[0]}" style="width:70px;height:36px;object-fit:contain;" />` : `<div style="font-size:32px;">📱</div>`;
-   const badges=[o.supportsLocalAmounts?'Local amounts':'', o.supportsGeographicalRecharge?'Geo':'', o.denominationType||''].filter(Boolean).join(' • ');
-   return `<div onclick="showIntlProducts(${idx})" style="background:#111;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;cursor:pointer;">
-    ${logo}<div style="color:#fff;font-size:12px;margin-top:6px;font-weight:bold;">${name}</div>
-    <div style="color:#aaa;font-size:10px;">${o.country?.isoName||o.country?.name||country} ${o.country?.callingCodes? '+'+o.country.callingCodes[0]:''}</div>
-    <div style="color:#FFD700;font-size:10px;margin-top:4px;">${badges}</div>
-    <div style="margin-top:8px;"><span style="background:#FFD700;color:#000;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:bold;">View Bundles →</span></div></div>`;
-  }).join('');
- }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">Could not load operators — is your emulator black window still open? Check proxy, then hard refresh (Ctrl+Shift+R).</p>'; }
-}
-async function showIntlProducts(idx){
- const o=INTL_OPS[idx]; if(!o) return; INTL_SELECTED=o;
- const opId=o.operatorId||o.id;
- const box=document.getElementById('intl-products');
- const name=o.name||o.operatorName||'Operator';
- box.innerHTML=`<div style="background:#111;border:1px solid #FFD700;border-radius:14px;padding:14px;"><h3 style="color:#FFD700;margin:0;">${name} — Bundles & Airtime</h3><p style="color:#aaa;font-size:12px;">Tap a card to buy. No money is taken until you confirm on the next screen.</p><div id="intlProductGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px;"><p style="color:#FFD700;">Loading products…</p></div></div>`;
- document.getElementById('intl-products').scrollIntoView({behavior:'smooth'});
- try{
-  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator-products?operatorId=${opId}`));
-  const j=await res.json(); const all=intlUnwrap(j);
-  // Reloadly returns operator object with fixedAmounts / bundles etc, or a list
-  let items=[];
-  all.forEach(x=>{
-   if(Array.isArray(x.fixedAmounts)) x.fixedAmounts.forEach(a=>items.push({kind:'Airtime', name:name+' Airtime', amount:a, price:a, validity:'', id:opId}));
-   if(Array.isArray(x.bundles)) x.bundles.forEach(b=>items.push({kind:'Bundle', name:b.name||b.plan||'Bundle', amount:b.price||b.amount||'', price:b.price||b.amount||'', validity:b.validity||b.validityPeriod||'', id:b.id||opId, raw:b}));
-   if(Array.isArray(x.data)) x.data.forEach(b=>items.push({kind:'Bundle', name:b.name||'Data', amount:b.price||'', price:b.price||'', validity:b.validity||'', id:b.id||opId}));
-   if(x.operatorId && !x.fixedAmounts && !x.bundles) items.push({kind:'Airtime', name:name+' Airtime', amount:x.suggestedAmounts?.[0]||'', price:'', validity:''});
-   if(typeof x.amount==='number' && x.name) items.push({kind:x.kind||'Airtime', name:x.name, amount:x.amount, price:x.price||x.amount, validity:x.validity||''});
-  });
-  // Fallback: if operator object has denomination ranges, show custom-amount card
-  if(!items.length && o.fixedAmounts?.length){ o.fixedAmounts.forEach(a=>items.push({kind:'Airtime',name:name+' Airtime',amount:a,price:a,validity:''})); }
-  if(!items.length){ document.getElementById('intlProductGrid').innerHTML='<p style="color:#aaa;">This operator has no fixed products in Sandbox — use the phone-number box above to check live amounts, or try another operator.</p>'; return; }
-  const mode=document.getElementById('intlType').value;
-  let shown=items.filter(it=> mode==='all' || (mode==='airtime' ? it.kind==='Airtime' : it.kind==='Bundle'));
-  if(!shown.length) shown=items;
-  document.getElementById('intlProductGrid').innerHTML=shown.slice(0,60).map(it=>{
-   const label = it.kind==='Bundle' ? '📦 Bundle' : '📱 Airtime';
-   const priceTxt = it.price ? intlMoney(it.price, o.destinationCurrencyCode||o.currency||'USD') : 'See price at checkout';
-   return `<div style="background:#0a0a0a;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;">
-    <div style="color:#FFD700;font-size:11px;font-weight:bold;">${label}</div>
-    <div style="color:#fff;font-size:13px;margin:6px 0;font-weight:bold;">${it.name}</div>
-    <div style="color:#aaa;font-size:11px;">${it.validity||''}</div>
-    <div style="color:#FFD700;font-size:12px;margin:6px 0;font-weight:bold;">${priceTxt}</div>
-    <button onclick="buyIntlProduct(${opId},'${String(it.name).replace(/'/g,'')}','${it.amount}','${it.kind}')" style="background:#FFD700;color:#000;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;width:100%;">Buy</button></div>`;
-  }).join('');
- }catch(e){ document.getElementById('intlProductGrid').innerHTML='<p style="color:#ff6b6b;">Could not load products — emulator / proxy check, then retry.</p>'; }
-}
-function buyIntlProduct(opId, pname, amount, kind){
- if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Not connected yet.\\n\\nStart the emulator, set the proxy, hard refresh.\\nNo money will be taken until connected.'); return; }
- const phone=document.getElementById('intPhone').value||'';
- const cc=document.getElementById('ccode').value||'233';
- const okBuy=confirm('Confirm '+kind+'\\n\\n'+pname+'\\nAmount: '+amount+'\\nOperator ID: '+opId+'\\nPhone: +'+cc+phone+'\\n\\nWallet debit + Kratis order will be added next.\\n\\nPress OK to continue (Sandbox test — no real money).');
- if(!okBuy) return;
- alert('✅ Sandbox test noted.\\n\\nNext step we are adding: wallet debit + real /api/reloadly/topup order + save to History.\\nTell me in chat: "add checkout" and I will wire it.');
-}
-async function checkBundle(){
- let cc=document.getElementById('ccode').value;
- let ph=document.getElementById('intPhone').value;
- if(!ph){alert('Enter number');return;}
- let full='+'+cc+ph;
- document.getElementById('reloadlyList').innerHTML='<p style="color:#FFD700;">Checking '+full+' bundles via Kratis…</p>';
- try{
-  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator?phone=${encodeURIComponent(full)}`));
-  const j=await res.json(); const op=intlUnwrap(j)[0]||j.data||j;
-  const idx=INTL_OPS.findIndex(x=>(x.operatorId||x.id)===(op.operatorId||op.id));
-  if(idx>=0) showIntlProducts(idx);
-  else { INTL_OPS=[op]; showIntlProducts(0); }
-  document.getElementById('reloadlyList').innerHTML='<p style="color:#2ecc71;">✅ Detected: '+(op.name||op.operatorName||'Operator')+'</p>';
- }catch(e){ document.getElementById('reloadlyList').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet — check emulator / proxy.</p>'; }
-}
+ const country=document.getElementById('intlCountry').value; const grid=document.getElementById('intlGrid'); const title=document.getElementById('intl-operator-title'); const search=(document.getElementById('intlSearch').value||'').toLowerCase();
+ if(country==='ALL'){ grid.innerHTML='<p style="color:#fff;background:#111;border:1px solid #333;border-radius:12px;padding:16px;">🌍 Pick a country above, or type any number in the box above — we will detect the operator for you.</p>'; title.textContent='📡 Operators'; return; }
+ title.textContent='📡 Operators in '+(INTL_NAMES[country]||country)+' — loading…'; grid.innerHTML='<p style="color:#FFD700;">Loading operators via Kratis…</p>';
+ try{ const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operators?country=${country}`)); const j=await res.json(); const list=intlUnwrap(j); INTL_OPS=list;
+  let f=list.filter(o=>{ const n=(intlOpName(o)+' '+intlOpCountry(o)).toLowerCase(); return !search||n.includes(search); });
+  if(!f.length){ grid.innerHTML='<p style="color:#aaa;background:#111;border:1px solid #333;border-radius:12px;padding:16px;">No operators found. Try another country.</p>'; title.textContent='📡 Operators'; return; }
+  title.textContent='📡 Operators in '+(INTL_NAMES[country]||country)+' — tap one to see its bundles & airtime ('+f.length+')';
+  grid.innerHTML=f.map(o=>{ const idx=INTL_OPS.indexOf(o); const name=intlOpName(o); const cc=(o.country&&o.country.callingCodes&&o.country.callingCodes[0])||INTL_CALLING[country]||''; const extra=[o.denominationType?('Amounts: '+o.denominationType):'',o.supportsLocalAmounts?'Local amounts':''].filter(Boolean).join(' • ');
+   return `<div onclick="showIntlProducts(${idx})" style="background:#111;border:1px solid #333;border-radius:14px;padding:14px;text-align:center;cursor:pointer;">${intlOpLogo(o)}<div style="color:#fff;font-size:14px;margin-top:8px;font-weight:900;">${name}</div><div style="color:#aaa;font-size:11px;">${intlOpCountry(o)}${cc?' • +'+cc:''}</div><div style="color:#FFD700;font-size:10px;margin-top:4px;min-height:14px;">${extra}</div><div style="margin-top:10px;"><span style="background:#FFD700;color:#000;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:900;">View Bundles →</span></div></div>`; }).join('');
+ }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;background:#111;border:1px solid #333;border-radius:12px;padding:16px;">Could not load operators — is your emulator black window still open? Hard refresh (Ctrl+Shift+R) and try again.</p>'; } }
+function intlAmountChips(opId,pname,kind,cur){ const chips=[1,2,5,10,20,50,100]; return `<div style="grid-column:1/-1;background:#111;border:1px solid #FFD700;border-radius:14px;padding:14px;"><b style="color:#fff;">💰 ${kind} — choose an amount</b><p style="color:#aaa;font-size:12px;margin:6px 0;">This operator accepts any amount. Tap a quick amount, or type your own.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">${chips.map(a=>`<button onclick="buyIntlProduct(${opId},'${pname.replace(/'/g,'')}','${a}','${kind}')" style="background:#222;color:#fff;border:1px solid #555;padding:9px 16px;border-radius:20px;font-weight:bold;cursor:pointer;">${cur||'USD'} ${a}</button>`).join('')}</div><div style="display:flex;gap:8px;"><input id="intlCustomAmt" type="number" min="1" placeholder="Type amount e.g. 15" style="flex:1;background:#000;color:#fff;border:1px solid #555;padding:11px;border-radius:10px;" /><button onclick="buyIntlCustom(${opId},'${pname.replace(/'/g,'')}','${kind}')" style="background:#FFD700;color:#000;border:none;padding:11px 18px;border-radius:20px;font-weight:900;">Continue →</button></div></div>`; }
+function buyIntlCustom(opId,pname,kind){ const v=document.getElementById('intlCustomAmt').value; if(!v||Number(v)<=0){alert('Type an amount first');return;} buyIntlProduct(opId,pname,v,kind); }
+async function showIntlProducts(idx){ const o=INTL_OPS[idx]; if(!o) return; INTL_SELECTED=o; const opId=o.operatorId||o.id; const box=document.getElementById('intl-products'); const name=intlOpName(o); const cur=o.destinationCurrencyCode||o.currency||'USD';
+ box.innerHTML=`<div style="background:#0a0a0a;border:1px solid #FFD700;border-radius:16px;padding:16px;"><div style="display:flex;gap:12px;align-items:center;">${intlOpLogo(o)}<div><h3 style="color:#FFD700;margin:0;font-size:20px;">${name}</h3><p style="color:#aaa;font-size:12px;margin:2px 0;">${intlOpCountry(o)} • Bundles & Airtime • Powered by Kratis</p></div></div><div id="intlProductGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:14px;"><p style="color:#FFD700;">Loading products…</p></div></div>`; box.scrollIntoView({behavior:'smooth'});
+ try{ const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator-products?operatorId=${opId}`)); const j=await res.json(); const all=intlUnwrap(j); let items=[];
+  all.forEach(x=>{ if(Array.isArray(x.fixedAmounts)) x.fixedAmounts.forEach(a=>items.push({kind:'Airtime',name:name+' Airtime',amount:a,price:a,validity:''})); if(Array.isArray(x.bundles)) x.bundles.forEach(b=>items.push({kind:'Bundle',name:b.name||b.plan||'Bundle',amount:b.price||b.amount||'',price:b.price||b.amount||'',validity:b.validity||b.validityPeriod||''})); if(Array.isArray(x.data)) x.data.forEach(b=>items.push({kind:'Bundle',name:b.name||'Data Bundle',amount:b.price||'',price:b.price||'',validity:b.validity||''})); if(Array.isArray(x.products)) x.products.forEach(b=>items.push({kind:b.type||'Bundle',name:b.name||'Bundle',amount:b.price||b.amount||'',price:b.price||b.amount||'',validity:b.validity||''})); });
+  const mode=document.getElementById('intlType').value; let shown=items.filter(it=>mode==='all'||(mode==='airtime'?it.kind==='Airtime':it.kind==='Bundle')); if(!shown.length) shown=items;
+  let html=''; if(shown.length){ html+=shown.slice(0,60).map(it=>{ const label=it.kind==='Bundle'?'📦 Bundle':'📱 Airtime'; const pt=it.price?intlMoney(it.price,cur):'See price at checkout'; return `<div style="background:#111;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;"><div style="color:#FFD700;font-size:11px;font-weight:900;">${label}</div><div style="color:#fff;font-size:13px;margin:6px 0;font-weight:900;">${it.name}</div><div style="color:#aaa;font-size:11px;min-height:14px;">${it.validity||''}</div><div style="color:#FFD700;font-size:12px;margin:6px 0;font-weight:900;">${pt}</div><button onclick="buyIntlProduct(${opId},'${String(it.name).replace(/'/g,'')}','${it.amount}','${it.kind}')" style="background:#FFD700;color:#000;border:none;padding:8px 14px;border-radius:20px;font-weight:900;width:100%;">Buy</button></div>`; }).join(''); }
+  html+=intlAmountChips(opId,name,mode==='bundle'?'Bundle':'Airtime',cur); document.getElementById('intlProductGrid').innerHTML=html;
+ }catch(e){ document.getElementById('intlProductGrid').innerHTML=intlAmountChips(opId,name,'Airtime',cur); } }
+function buyIntlProduct(opId,pname,amount,kind){ if(!window.KRATIS_RELOADLY.isConnected()){alert('⚠️ Not connected yet. Start the emulator, set the proxy, hard refresh. No money will be taken until connected.');return;} const phone=document.getElementById('intPhone').value||''; const cc=document.getElementById('ccode').value||'233'; const okBuy=confirm('Confirm '+kind+'\n\n'+pname+'\nAmount: '+amount+'\nOperator ID: '+opId+'\nPhone: +'+cc+phone+'\n\nPress OK to continue (Sandbox test — no real money).'); if(!okBuy) return; alert('✅ Sandbox test noted. Next: wallet debit + real order + History. Tell me "add checkout" and I will wire it.'); }
+async function checkBundle(){ let cc=document.getElementById('ccode').value; let ph=document.getElementById('intPhone').value; if(!ph){alert('Enter number');return;} let full='+'+cc+ph; document.getElementById('reloadlyList').innerHTML='<p style="color:#FFD700;">Checking '+full+' via Kratis…</p>'; try{ const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator?phone=${encodeURIComponent(full)}`)); const j=await res.json(); const op=intlUnwrap(j)[0]||j.data||j; const nm=intlOpName(op); INTL_OPS=[op]; INTL_SELECTED=null; document.getElementById('reloadlyList').innerHTML='<p style="color:#2ecc71;">✅ Detected: '+nm+'</p>'; showIntlProducts(0); }catch(e){ document.getElementById('reloadlyList').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet — check emulator / proxy.</p>'; } }
 function checkReloadly(){ checkBundle(); }
-setTimeout(()=>{ if(document.getElementById('view-intl') && !document.getElementById('view-intl').classList.contains('hidden')) loadIntlOperators(); }, 500);
+(function(){ const _go=window.go; if(_go&&!window.__intlGoPatched){ window.__intlGoPatched=true; window.go=function(id){ _go(id); if(id==='intl'){ setTimeout(loadIntlOperators,150); } }; } })();
+setTimeout(()=>{ const v=document.getElementById('view-intl'); if(v&&!v.classList.contains('hidden')) loadIntlOperators(); },500);
 </script>
 </div>
 
