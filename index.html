@@ -566,13 +566,22 @@ async function intlDetect(){
  const {cc, local, full}=intlFullPhone(); if(!local||local.length<7){ alert('Enter a valid phone number'); return; }
  const msg=document.getElementById('intlStep1Msg'); msg.innerHTML='<p style="color:#FFD700;">Detecting operator for '+full+' via Kratis…</p>';
  try{
-  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator?phone=${encodeURIComponent(full)}&country=${cc==='233'?'GH':cc==='234'?'NG':cc==='1'?'US':cc==='44'?'GB':cc==='27'?'ZA':cc==='254'?'KE':'GH'}`));
-  const j=await res.json(); const op=intlUnwrap(j)[0]||j.data||j; if(!op||(!op.operatorId&&!op.id)) throw new Error('No operator');
+  const countryCode = cc==='233'?'GH':cc==='234'?'NG':cc==='1'?'US':cc==='44'?'GB':cc==='27'?'ZA':cc==='254'?'KE':'GH';
+  let j=null;
+  const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator?phone=${encodeURIComponent(full)}&country=${countryCode}`));
+  j=await res.json();
+  let op=intlUnwrap(j)[0]||null;
+  if(!op || (!op.operatorId && !op.id)){
+    // Frontend fallback: operators list, pick MTN for Ghana 24/25/53/59, else first
+    const r2=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operators?country=${countryCode}`));
+    const j2=await r2.json(); const list=intlUnwrap(j2);
+    if(list.length){ const pref=local.slice(0,2); op=list.find(o=>String(intlOpName(o)).toLowerCase().includes('mtn') && ['24','25','53','59','54'].includes(pref)) || list.find(o=>String(intlOpName(o)).toLowerCase().includes('mtn')) || list[0]; }
+  }
+  if(!op || (!op.operatorId && !op.id)) throw new Error((j&&j.error) || 'No operator returned');
   INTL_OP=op; INTL_MIN=Number(op.localMinAmount||op.minAmount||op.senderMinAmount||0.1)||0.1; INTL_MAX=Number(op.localMaxAmount||op.maxAmount||op.senderMaxAmount||47.5)||47.5; INTL_CUR=op.destinationCurrencyCode||op.currency||'USD';
-  // Try to get real min/max + bundles from operator products (one call, easy API)
   try{ const r2=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator-products?operatorId=${op.operatorId||op.id}`)); const j2=await r2.json(); const p=intlUnwrap(j2)[0]||{}; if(p.localMinAmount) INTL_MIN=Number(p.localMinAmount); if(p.localMaxAmount) INTL_MAX=Number(p.localMaxAmount); if(p.fxRate) INTL_FX=Number(p.fxRate); if(p.destinationCurrencyCode) INTL_CUR=p.destinationCurrencyCode; INTL_OP={...op, ...p}; }catch(e){}
   msg.innerHTML=''; intlShowStep2();
- }catch(e){ msg.innerHTML='<p style="color:#ff6b6b;">Could not detect operator — is the emulator black window still open? Check proxy, then try again.</p>'; }
+ }catch(e){ msg.innerHTML='<p style="color:#ff6b6b;">Could not detect operator: '+String(e.message||e).slice(0,200)+'<br>Emulator is ON (Gift Cards works), so this is the operator call. Try again, or try Bundle.</p>'; }
 }
 function intlShowStep2(){
  intlShow('intlStep2');
