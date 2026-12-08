@@ -575,7 +575,7 @@ async function intlDetect(){
     // Frontend fallback: operators list, pick MTN for Ghana 24/25/53/59, else first
     const r2=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operators?country=${countryCode}`));
     const j2=await r2.json(); const list=intlUnwrap(j2);
-    if(list.length){ const pref=local.slice(0,2); op=list.find(o=>String(intlOpName(o)).toLowerCase().includes('mtn') && ['24','25','53','59','54'].includes(pref)) || list.find(o=>String(intlOpName(o)).toLowerCase().includes('mtn')) || list[0]; }
+    if(list.length){ const pref=local.slice(0,2); const gh=list.filter(o=>{ const iso=String(o.countryIso||o.country?.isoName||'').toUpperCase(); const cur=String(o.destinationCurrencyCode||o.currency||'').toUpperCase(); return iso===countryCode || (countryCode==='GH'&&cur==='GHS') || !iso; }); const pool=gh.length?gh:list; op=pool.find(o=>String(intlOpName(o)).toLowerCase().includes('mtn') && ['24','25','53','59','54'].includes(pref)) || pool.find(o=>String(intlOpName(o)).toLowerCase().includes('mtn')) || null; }
   }
   if(!op || (!op.operatorId && !op.id)) throw new Error((j&&j.error) || 'No operator returned');
   INTL_OP=op; INTL_MIN=Number(op.localMinAmount||op.minAmount||op.senderMinAmount||0.1)||0.1; INTL_MAX=Number(op.localMaxAmount||op.maxAmount||op.senderMaxAmount||47.5)||47.5; INTL_CUR=op.destinationCurrencyCode||op.currency||'USD';
@@ -631,7 +631,9 @@ async function intlConfirmOrder(){
   if(!window.KRATIS_RELOADLY.isConnected()) throw new Error('Not connected — start emulator first');
   const countryCode = cc==='233'?'GH':cc==='234'?'NG':cc==='1'?'US':cc==='44'?'GB':cc==='27'?'ZA':cc==='254'?'KE':cc==='225'?'CI':cc==='91'?'IN':cc==='971'?'AE':cc==='49'?'DE':cc==='33'?'FR':'GH';
   const res=await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/topup'), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({operatorId: INTL_OP.operatorId||INTL_OP.id, amount, phone: local, countryCode, customId:'KRATIS-'+Date.now()})});
-  const j=await res.json(); if(!j.ok && j.error) throw new Error(j.error);
+  const txt=await res.text();
+  let j={}; try{ j=JSON.parse(txt); }catch(e){ throw new Error('Backend did not return JSON (HTTP '+res.status+'). Is the emulator running the NEW v10 backend? Restart emulator with v10 index.js, then try again.'); }
+  if(!res.ok || (j.ok===false)) throw new Error(j.error || ('Topup failed (HTTP '+res.status+')'));
   intlShow('intlStep4');
   document.getElementById('intlSuccessText').innerHTML='You sent <b>$'+amount.toFixed(2)+'</b> to <b>'+full+'</b><br><span style="color:#aaa;font-size:12px;">'+intlOpName(INTL_OP)+' • '+(INTL_MODE==='bundle'?INTL_SEL_BUNDLE.name:'Airtime')+'</span>';
   document.getElementById('intlSuccessLogo').innerHTML=intlOpLogoHTML(INTL_OP,true);
