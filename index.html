@@ -765,29 +765,34 @@ async function loadGiftCards(){
 async function loadESIM(){
   const region=document.getElementById('esimRegion').value;
   const size=document.getElementById('esimSize').value;
-  document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis...</p>';
+  const grid=document.getElementById('esimGrid');
+  grid.innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis (real Gift Cards catalog)…</p>';
   try{
-    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`));
-    const data=await res.json();
-    let html='';
-    data.forEach(e=>{ html+=`<div style="background:#111;border:1px solid #333;border-radius:12px;padding:14px;"><b>${e.name||region+' eSIM'}</b><br><small style="color:#888">${e.validity||'30 days'}</small><br><button onclick="buyESIM('${e.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Buy ${e.price||''}</button></div>`; });
-    document.getElementById('esimGrid').innerHTML=html||'<p style="color:#aaa;">No eSIM found</p>';
-  }catch(e){ document.getElementById('esimGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/esim</p>'; }
+    // eSIM products live in Reloadly Gift Cards catalog - search eSIM, filter by size text if present
+    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/giftcards?search=${encodeURIComponent('eSIM')}`));
+    const j=await res.json(); const list=Array.isArray(j)?j:(j.data&&Array.isArray(j.data.content)?j.data.content:(Array.isArray(j.data)?j.data:[]);
+    if(!list.length){ grid.innerHTML='<p style="color:#aaa;">No eSIM products in your Reloadly Sandbox catalog yet. In Reloadly Dashboard, check Gift Cards / eSIM - if Swype/eSIM is not enabled, enable it, then Retry.</p><button onclick="loadESIM()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>'; return; }
+    const filtered=list.filter(p=>!size || String(p.productName||'').toLowerCase().includes(size.toLowerCase().replace(' ','')) || String(p.productName||'').toLowerCase().includes('esim'));
+    const show=(filtered.length?filtered:list).slice(0,40);
+    grid.innerHTML=show.map(p=>{ const logo=(p.logoUrls&&p.logoUrls[0])||''; const min=p.minimumAmount??p.minAmount??''; const max=p.maximumAmount??p.maxAmount??''; return `<div style="background:#111;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;">${logo?`<img src="${logo}" style="width:80px;height:40px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />`:''}<div style="color:#fff;font-size:11px;font-weight:bold;margin-top:6px;">${p.productName||'eSIM'}</div><div style="color:#aaa;font-size:10px;">${p.countryCode||''} ${p.category||''}</div><div style="color:#FFD700;font-size:11px;font-weight:bold;">${min!==''?`From $${min}${max!==''?' - $'+max:''}`:'See prices'}</div><button onclick="buyGiftCard('${p.productId||p.id||''}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;cursor:pointer;">Buy →</button></div>`; }).join('');
+  }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">'+String(e.message||e)+'</p>'; }
 }
-function buyESIM(id){ alert('Buy eSIM ID: '+id+' - QR code go send give email'); }
+function buyESIM(id){ buyGiftCard(id); }
 
 async function loadVCards(){
   const amt=document.getElementById('vcardAmt').value;
-  document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Kratis Swype...</p>';
+  const grid=document.getElementById('vcardGrid');
+  grid.innerHTML='<p style="color:#FFD700;">Loading Visa Prepaid Cards via Kratis (real Gift Cards catalog)…</p>';
   try{
-    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/prepaid-cards?amount=${amt}`));
-    const data=await res.json();
-    let html='';
-    data.forEach(c=>{ html+=`<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:16px;"><b>💳 ${c.name||'Swype Visa'}</b><br><small style="color:#aaa">\$${amt} • Virtual</small><br><button onclick="buyVCard('${c.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Create Card</button></div>`; });
-    document.getElementById('vcardGrid').innerHTML=html||'<p style="color:#aaa;">No card found</p>';
-  }catch(e){ document.getElementById('vcardGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/prepaid-cards</p>'; }
+    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/giftcards?search=${encodeURIComponent('Visa')}`));
+    const j=await res.json(); const list=Array.isArray(j)?j:(j.data&&Array.isArray(j.data.content)?j.data.content:(Array.isArray(j.data)?j.data:[]);
+    const visa=list.filter(p=>String(p.productName||'').toLowerCase().includes('visa')||String(p.category||'').toLowerCase().includes('prepaid'));
+    const show=(visa.length?visa:list).slice(0,40);
+    if(!show.length){ grid.innerHTML='<p style="color:#aaa;">No Visa Prepaid products in your Reloadly Sandbox catalog yet. In Reloadly Dashboard, check Gift Cards → Prepaid Cards, enable it, then Retry.</p><button onclick="loadVCards()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>'; return; }
+    grid.innerHTML=show.map(p=>{ const logo=(p.logoUrls&&p.logoUrls[0])||''; const min=p.minimumAmount??p.minAmount??''; const max=p.maximumAmount??p.maxAmount??''; return `<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:14px;text-align:center;">${logo?`<img src="${logo}" style="width:80px;height:40px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />`:''}<div style="color:#fff;font-size:12px;font-weight:bold;margin-top:6px;">💳 ${p.productName||'Visa Prepaid'}</div><div style="color:#aaa;font-size:10px;">${p.countryCode||''} • Prepaid • $${amt} selected</div><div style="color:#FFD700;font-size:11px;font-weight:bold;">${min!==''?`From $${min}${max!==''?' - $'+max:''}`:'See prices'}</div><button onclick="buyGiftCard('${p.productId||p.id||''}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;cursor:pointer;">Create Card →</button></div>`; }).join('');
+  }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">'+String(e.message||e)+'</p>'; }
 }
-function buyVCard(id){ if(!window.KRATIS_RELOADLY.isConnected()){ alert('⚠️ Kratis not connected yet. CEO: set proxy URL (see RELOADLY_SETUP.md).'); return; } alert('✅ Kratis Connected.\nVirtual Card '+id+' — creation goes through /api/reloadly/prepaid-cards. Enable Prepaid Cards in your Reloadly dashboard first.'); }
+function buyVCard(id){ buyGiftCard(id); }
 </script>
 <div id="view-utility" class="view hidden">
 <h3>💡 Utility Payments — Electricity, Water, TV, Internet — Powered by Kratis</h3>
