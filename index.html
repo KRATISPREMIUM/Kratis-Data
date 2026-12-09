@@ -672,25 +672,17 @@ function checkBundle(){ intlSetMode('bundle'); intlDetect(); }
 <h3>🎁 Gift Cards — Gaming Cards Inside Gift Cards — Powered by Kratis</h3>
 
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
-<select id="giftCountry" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
-<option value="Ghana">🇬🇭 Ghana</option>
-<option value="All">🌍 All Countries</option>
-<option value="USA">🇺🇸 USA</option>
-<option value="Nigeria">🇳🇬 Nigeria</option>
-<option value="UK">🇬🇧 UK</option>
-<option value="Germany">🇩🇪 Germany</option>
-<!-- All Countries from your video dropdown -->
-</select>
+<select id="giftCountry" onchange="loadGiftCards()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 14px;border-radius:20px;"><option value="All">All Countries</option></select>
 
-<select id="giftCategory" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
+<select id="giftCategory" onchange="loadGiftCards()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 14px;border-radius:20px;">
 <option value="All">All Categories</option>
-<option value="Gaming">🎮 Gaming</option>
-<option value="Payment Cards">💳 Payment Cards</option>
-<option value="Software">💻 Software</option>
-<option value="Entertainment">🎬 Entertainment</option>
-<option value="Shopping">🛒 Shopping</option>
-<option value="Crypto">₿ Crypto</option>
-<option value="Travel">✈️ Travel</option>
+<option value="Gaming">Gaming</option>
+<option value="Entertainment">Entertainment</option>
+<option value="Shopping">Shopping</option>
+<option value="Travel">Travel</option>
+<option value="Payment Cards">Payment Cards</option>
+<option value="Software">Software</option>
+<option value="Crypto">Crypto</option>
 </select>
 
 <input id="giftSearch" type="text" placeholder="Search gift card (Airbnb, Roblox, Xbox...)" style="background:#222;color:#fff;border:1px solid #555;padding:8px 14px;border-radius:20px;flex:1;min-width:200px;" oninput="searchGiftCards()" />
@@ -708,28 +700,40 @@ function checkBundle(){ intlSetMode('bundle'); intlDetect(); }
 </div>
 
 <script>
+async function loadGiftCountries(){
+  const sel=document.getElementById('giftCountry'); if(!sel) return;
+  const current=sel.value||'All';
+  try{
+    const res=await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/giftcards/countries'));
+    const list=await res.json();
+    if(Array.isArray(list) && list.length){
+      let opts='<option value="All">All Countries</option>';
+      list.forEach(c=>{ opts+=`<option value="${c.code}">${c.code} - ${c.name||c.code}</option>`; });
+      sel.innerHTML=opts; sel.value=list.some(c=>c.code===current)?current:'All';
+    }
+  }catch(e){ sel.innerHTML='<option value="All">Could not load countries from Reloadly</option>'; const g=document.getElementById('giftGrid'); if(g) g.innerHTML='<p style="color:#ff6b6b;">Could not load country list from Reloadly. Check emulator is running, then Retry.</p><button onclick="loadGiftCountries();loadGiftCards()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>'; }
 async function loadGiftCards(){
-  const countryRaw = document.getElementById('giftCountry').value;
-  const category = document.getElementById('giftCategory').value;
+  const countryRaw = document.getElementById('giftCountry').value || 'All';
+  const category = document.getElementById('giftCategory').value || 'All';
   const globalProd = document.getElementById('globalToggle') ? document.getElementById('globalToggle').checked : true;
-  const search = document.getElementById('giftSearch').value;
-  const countryMap = {Ghana:'GH', USA:'US', Nigeria:'NG', UK:'GB', Germany:'DE', France:'FR', Canada:'CA', UAE:'AE', Kenya:'KE', 'South Africa':'ZA', India:'IN', All:'', all:''};
-  const country = countryMap[countryRaw] !== undefined ? countryMap[countryRaw] : countryRaw;
+  const search = document.getElementById('giftSearch').value || '';
   const grid = document.getElementById('giftGrid');
   grid.innerHTML = '<p style="color:#FFD700;">Loading '+(countryRaw||'All')+' - '+category+' via Kratis…</p>';
   try{
-    const qs = new URLSearchParams(); if(country) qs.set('country', country); if(category && category!=='All') qs.set('category', category); if(search) qs.set('search', search);
+    const qs = new URLSearchParams();
+    if(countryRaw && countryRaw!=='All') qs.set('country', countryRaw);
+    if(category && category!=='All') qs.set('category', category);
+    if(search) qs.set('search', search);
+    qs.set('global', globalProd ? 'true' : 'false');
     const res = await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/giftcards?'+qs.toString()));
     const j = await res.json();
-    // Unwrap: backend sends {ok:true,data:{content:[...]}} OR {content:[...]} OR [...]
     let list = [];
     if(Array.isArray(j)) list = j;
     else if(Array.isArray(j.data)) list = j.data;
     else if(j.data && Array.isArray(j.data.content)) list = j.data.content;
     else if(Array.isArray(j.content)) list = j.content;
-    else if(j.data && Array.isArray(j.data.products)) list = j.data.products;
     if(!j.ok && j.error) throw new Error(j.error);
-    if(!list.length){ grid.innerHTML = '<p style="color:#aaa;background:#111;border:1px solid #333;border-radius:12px;padding:16px;">No gift cards found for this filter. Try <b>All Countries</b> + <b>All Categories</b>, or check the emulator black window is still open, then <button onclick="loadGiftCards()" style="background:#FFD700;border:none;padding:6px 12px;border-radius:20px;font-weight:bold;">Retry</button></p>'; return; }
+    if(!list.length){ grid.innerHTML = '<p style="color:#aaa;background:#111;border:1px solid #333;border-radius:12px;padding:16px;">No gift cards found for this filter. Try <b>All Countries</b> + <b>All Categories</b> + <b>Global products ON</b>, or check the emulator black window is still open, then <button onclick="loadGiftCards()" style="background:#FFD700;border:none;padding:6px 12px;border-radius:20px;font-weight:bold;">Retry</button></p>'; return; }
     let html = '';
     list.slice(0,100).forEach(card=>{
       const name = card.productName || card.name || 'Gift Card';
@@ -752,6 +756,7 @@ async function loadGiftCards(){
     grid.innerHTML = `<div style="background:#111;border:1px solid #ff6b6b;border-radius:12px;padding:16px;grid-column:1/-1;"><b style="color:#ff6b6b;">Could not load real gift cards.</b><p style="color:#aaa;font-size:12px;">${String(err.message||err).slice(0,200)}</p><p style="color:#aaa;font-size:12px;">Check: 1) emulator black window still open? 2) proxy set? 3) hard refresh Ctrl+Shift+R</p><button onclick="loadGiftCards()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button></div>`;
   }
 }
+loadGiftCountries();
 </script>
 <div id="view-esim" class="view hidden">
   <h3>📶 eSIM / Data eSIM — Travel Data For All Countries</h3>
@@ -785,31 +790,31 @@ async function loadESIM(){
   const region=document.getElementById('esimRegion').value;
   const size=document.getElementById('esimSize').value;
   const grid=document.getElementById('esimGrid');
-  grid.innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis (real Gift Cards catalog)…</p>';
+  grid.innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis…</p>';
   try{
-    // eSIM products live in Reloadly Gift Cards catalog - search eSIM, filter by size text if present
-    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/giftcards?search=${encodeURIComponent('eSIM')}`));
-    const j=await res.json(); const list=Array.isArray(j)?j:(j.data&&Array.isArray(j.data.content)?j.data.content:(Array.isArray(j.data)?j.data:[]);
-    if(!list.length){ grid.innerHTML='<p style="color:#aaa;">No eSIM products in your Reloadly Sandbox catalog yet. In Reloadly Dashboard, check Gift Cards / eSIM - if Swype/eSIM is not enabled, enable it, then Retry.</p><button onclick="loadESIM()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>'; return; }
-    const filtered=list.filter(p=>!size || String(p.productName||'').toLowerCase().includes(size.toLowerCase().replace(' ','')) || String(p.productName||'').toLowerCase().includes('esim'));
-    const show=(filtered.length?filtered:list).slice(0,40);
-    grid.innerHTML=show.map(p=>{ const logo=(p.logoUrls&&p.logoUrls[0])||''; const min=p.minimumAmount??p.minAmount??''; const max=p.maximumAmount??p.maxAmount??''; return `<div style="background:#111;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;">${logo?`<img src="${logo}" style="width:80px;height:40px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />`:''}<div style="color:#fff;font-size:11px;font-weight:bold;margin-top:6px;">${p.productName||'eSIM'}</div><div style="color:#aaa;font-size:10px;">${p.countryCode||''} ${p.category||''}</div><div style="color:#FFD700;font-size:11px;font-weight:bold;">${min!==''?`From $${min}${max!==''?' - $'+max:''}`:'See prices'}</div><button onclick="buyGiftCard('${p.productId||p.id||''}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;cursor:pointer;">Buy →</button></div>`; }).join('');
-  }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">'+String(e.message||e)+'</p>'; }
+    const res=await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/esim'));
+    const j=await res.json();
+    const list = Array.isArray(j) ? j : (j.products || []);
+    if(j.enabled===false || !list.length){
+      grid.innerHTML='<div style="background:#111;border:1px solid #333;border-radius:12px;padding:16px;"><b style="color:#fff;">eSIM not enabled on your Reloadly Sandbox yet</b><p style="color:#aaa;font-size:12px;margin-top:6px;">'+(j.message||'No eSIM products found in your Reloadly Sandbox catalog.')+'</p><p style="color:#aaa;font-size:12px;">eSIM is a separate Reloadly product, not a Gift Card. If Reloadly enables it for your account, it will appear here.</p><button onclick="loadESIM()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;margin-top:8px;">Retry →</button></div>'; return;
+    }
+    grid.innerHTML=list.slice(0,40).map(p=>{ const logo=(p.logoUrls&&p.logoUrls[0])||''; const min=p.minimumAmount??''; const max=p.maximumAmount??''; return `<div style="background:#111;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;">${logo?`<img src="${logo}" style="width:80px;height:40px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />`:''}<div style="color:#fff;font-size:11px;font-weight:bold;margin-top:6px;">${p.productName||'eSIM'}</div><div style="color:#aaa;font-size:10px;">${p.countryCode||''} ${p.category||''}</div><div style="color:#FFD700;font-size:11px;font-weight:bold;">${min!==''?`From $${min}${max!==''?' - $'+max:''}`:'See prices'}</div><button onclick="buyGiftCard('${p.productId||p.id||''}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;cursor:pointer;">Buy →</button></div>`; }).join('');
+  }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">Could not load eSIM: '+String(e.message||e)+'. Check emulator is running, then Retry.</p><button onclick="loadESIM()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>'; }
 }
 function buyESIM(id){ buyGiftCard(id); }
-
 async function loadVCards(){
   const amt=document.getElementById('vcardAmt').value;
   const grid=document.getElementById('vcardGrid');
-  grid.innerHTML='<p style="color:#FFD700;">Loading Visa Prepaid Cards via Kratis (real Gift Cards catalog)…</p>';
+  grid.innerHTML='<p style="color:#FFD700;">Loading Visa Prepaid Cards via Kratis…</p>';
   try{
-    const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/giftcards?search=${encodeURIComponent('Visa')}`));
-    const j=await res.json(); const list=Array.isArray(j)?j:(j.data&&Array.isArray(j.data.content)?j.data.content:(Array.isArray(j.data)?j.data:[]);
-    const visa=list.filter(p=>String(p.productName||'').toLowerCase().includes('visa')||String(p.category||'').toLowerCase().includes('prepaid'));
-    const show=(visa.length?visa:list).slice(0,40);
-    if(!show.length){ grid.innerHTML='<p style="color:#aaa;">No Visa Prepaid products in your Reloadly Sandbox catalog yet. In Reloadly Dashboard, check Gift Cards → Prepaid Cards, enable it, then Retry.</p><button onclick="loadVCards()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>'; return; }
-    grid.innerHTML=show.map(p=>{ const logo=(p.logoUrls&&p.logoUrls[0])||''; const min=p.minimumAmount??p.minAmount??''; const max=p.maximumAmount??p.maxAmount??''; return `<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:14px;text-align:center;">${logo?`<img src="${logo}" style="width:80px;height:40px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />`:''}<div style="color:#fff;font-size:12px;font-weight:bold;margin-top:6px;">💳 ${p.productName||'Visa Prepaid'}</div><div style="color:#aaa;font-size:10px;">${p.countryCode||''} • Prepaid • $${amt} selected</div><div style="color:#FFD700;font-size:11px;font-weight:bold;">${min!==''?`From $${min}${max!==''?' - $'+max:''}`:'See prices'}</div><button onclick="buyGiftCard('${p.productId||p.id||''}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;cursor:pointer;">Create Card →</button></div>`; }).join('');
-  }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">'+String(e.message||e)+'</p>'; }
+    const res=await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/prepaid-cards'));
+    const j=await res.json();
+    const list = Array.isArray(j) ? j : (j.products || []);
+    if(j.enabled===false || !list.length){
+      grid.innerHTML='<div style="background:#111;border:1px solid #333;border-radius:12px;padding:16px;"><b style="color:#fff;">Prepaid Virtual Cards (Visa) not enabled on your Reloadly Sandbox yet</b><p style="color:#aaa;font-size:12px;margin-top:6px;">'+(j.message||'No Visa Prepaid products found in your Reloadly Sandbox catalog.')+'</p><p style="color:#aaa;font-size:12px;">Prepaid Cards are a separate Reloadly product, not a Gift Card. If Reloadly enables it for your account, cards will appear here.</p><button onclick="loadVCards()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;margin-top:8px;">Retry →</button></div>'; return;
+    }
+    grid.innerHTML=list.slice(0,40).map(p=>{ const logo=(p.logoUrls&&p.logoUrls[0])||''; const min=p.minimumAmount??''; const max=p.maximumAmount??''; return `<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:14px;text-align:center;">${logo?`<img src="${logo}" style="width:80px;height:40px;object-fit:contain;background:#fff;border-radius:6px;padding:2px;" />`:''}<div style="color:#fff;font-size:12px;font-weight:bold;margin-top:6px;">💳 ${p.productName||'Visa Prepaid'}</div><div style="color:#aaa;font-size:10px;">${p.countryCode||''} • Prepaid • $${amt} selected</div><div style="color:#FFD700;font-size:11px;font-weight:bold;">${min!==''?`From $${min}${max!==''?' - $'+max:''}`:'See prices'}</div><button onclick="buyGiftCard('${p.productId||p.id||''}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;cursor:pointer;">Create Card →</button></div>`; }).join('');
+  }catch(e){ grid.innerHTML='<p style="color:#ff6b6b;">Could not load Prepaid Cards: '+String(e.message||e)+'. Check emulator is running, then Retry.</p><button onclick="loadVCards()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>'; }
 }
 function buyVCard(id){ buyGiftCard(id); }
 </script>
@@ -822,6 +827,7 @@ function buyVCard(id){ buyGiftCard(id); }
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
 <input id="billerSearch" type="text" placeholder="Search biller name..." style="background:#222;color:#fff;border:1px solid #555;padding:9px 14px;border-radius:20px;flex:1;min-width:180px;" oninput="loadUtility()" />
 
+<select id="utilityCountry" onchange="loadUtility()" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;"><option value="All">All Countries</option></select>
 <select id="billerType" style="background:#222;color:#fff;border:1px solid #555;padding:8px 12px;border-radius:20px;">
 <option value="All">All Biller Types</option>
 <option value="Electricity Bill Payments">⚡ Electricity Bill Payments</option>
@@ -851,54 +857,41 @@ function buyVCard(id){ buyGiftCard(id); }
 <script>
 let selectedBiller = null;
 
-async function loadUtility(){
-  const search = document.getElementById('billerSearch').value;
-  const billerType = document.getElementById('billerType').value;
-  const serviceType = document.getElementById('serviceType').value;
-  
-  document.getElementById('utilityList').innerHTML = '<p style="color:#FFD700;">Searching '+billerType+' - '+serviceType+' via Kratis...</p>';
-  
-  // Backend: GET /api/reloadly/utility?search=&billerType=Electricity&serviceType=Prepaid
-  // Reloadly API: https://utilities.reloadly.com/billers?countryCode=NG&type=electricity etc
-  
+async function loadUtilityCountries(){
+  const sel=document.getElementById('utilityCountry'); if(!sel) return;
+  const cur=sel.value||'All';
   try{
-    const res = await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`));
+    const res=await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/utility/countries'));
+    const list=await res.json();
+    if(Array.isArray(list) && list.length){
+      sel.innerHTML='<option value="All">All Countries</option>'+list.map(c=>`<option value="${c.code}">${c.code} - ${c.name||c.code}</option>`).join('');
+      sel.value=list.some(c=>c.code===cur)?cur:'All';
+    } else { sel.innerHTML='<option value="All">Could not load countries from Reloadly</option>'; }
+  }catch(e){ sel.innerHTML='<option value="All">Could not load countries from Reloadly</option>'; }
+}
+async function loadUtility(){
+  const search = document.getElementById('billerSearch').value || '';
+  const billerType = document.getElementById('billerType').value || 'All';
+  const serviceType = document.getElementById('serviceType').value || 'All';
+  const country = document.getElementById('utilityCountry') ? (document.getElementById('utilityCountry').value || 'All') : 'All';
+  document.getElementById('utilityList').innerHTML = '<p style="color:#FFD700;">Searching '+country+' - '+billerType+' - '+serviceType+' via Kratis...</p>';
+  try{
+    const qs=new URLSearchParams({search, billerType, serviceType, country});
+    const res = await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/utility?'+qs.toString()));
     const data = await res.json();
-    
-    let html = '';
-    data.forEach(biller=>{
-      html += `
-      <div onclick="selectBiller('${biller.id}','${biller.name}')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
-        <div>
-          <div style="color:#fff;font-size:13px;font-weight:bold;">${biller.name}</div>
-          <div style="color:#aaa;font-size:11px;">${biller.country} ${biller.type}</div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <span style="background:#ff00ff;color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;">${biller.serviceType || 'POSTPAID'}</span>
-          <input type="radio" name="biller" />
-        </div>
-      </div>`;
-    });
-    document.getElementById('utilityList').innerHTML = html || '<p style="color:#aaa;">No billers - Try All Biller Types + All Service Types like your video</p>';
+    if(data && data.ok===false) throw new Error(data.error||'Utility API failed');
+    const list = Array.isArray(data) ? data : [];
+    if(!list.length){ document.getElementById('utilityList').innerHTML = '<p style="color:#aaa;">No billers found for '+country+' - '+billerType+' - '+serviceType+'. Try All Countries + All Biller Types + All Service Types.</p>'; return; }
+    document.getElementById('utilityList').innerHTML = list.map(biller=>`
+      <div onclick="selectBiller('${biller.id}','${(biller.name||'').replace(/'/g,"")}')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+        <div><div style="color:#fff;font-size:13px;font-weight:bold;">${biller.name}</div><div style="color:#aaa;font-size:11px;">${biller.country} ${biller.type}</div></div>
+        <div style="display:flex;gap:8px;align-items:center;"><span style="background:#ff00ff;color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;">${biller.serviceType || 'POSTPAID'}</span><input type="radio" name="biller" /></div>
+      </div>`).join('');
   } catch(e){
-    // Fallback demo like your video
-    document.getElementById('utilityList').innerHTML = `
-      <div onclick="selectBiller('boja','Boja Electricity Prepaid Nigeria')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
-        <div><div style="color:#fff;font-size:13px;font-weight:bold;">Boja Electricity Prepaid Nigeria</div><div style="color:#aaa;font-size:11px;">Nigeria</div></div>
-        <div style="display:flex;gap:8px;align-items:center;"><span style="background:#ff00ff;color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;">POSTPAID</span><input type="radio" name="biller" /></div>
-      </div>
-      <div onclick="selectBiller('aloja','Aloja Electricity Prepaid Nigeria')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
-        <div><div style="color:#fff;font-size:13px;font-weight:bold;">Aloja Electricity Prepaid Nigeria</div><div style="color:#aaa;font-size:11px;">Nigeria</div></div>
-        <div style="display:flex;gap:8px;align-items:center;"><span style="background:#ff00ff;color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;">POSTPAID</span><input type="radio" name="biller" /></div>
-      </div>
-      <div onclick="selectBiller('eko','Eko Electricity Prepaid Nigeria')" style="background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
-        <div><div style="color:#fff;font-size:13px;font-weight:bold;">Eko Electricity Prepaid Nigeria</div><div style="color:#aaa;font-size:11px;">Nigeria</div></div>
-        <div style="display:flex;gap:8px;align-items:center;"><span style="background:#00d9ff;color:#000;padding:2px 8px;border-radius:10px;font-size:10px;">PREPAID</span><input type="radio" name="biller" /></div>
-      </div>
-    `;
+    document.getElementById('utilityList').innerHTML = '<p style="color:#ff6b6b;">Could not load billers from Reloadly: '+String(e.message||e)+'</p><button onclick="loadUtility()" style="background:#FFD700;border:none;padding:8px 16px;border-radius:20px;font-weight:900;">Retry →</button>';
   }
 }
-
+loadUtilityCountries();
 function selectBiller(id,name){
   selectedBiller = {id,name};
   document.getElementById('utilityContinue').style.display='block';
