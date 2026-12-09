@@ -600,10 +600,29 @@ async function intlLoadBundles(){
  const box=document.getElementById('intlBundleList'); box.innerHTML='<p style="color:#FFD700;">Loading bundles…</p>';
  try{
   const res=await fetch(window.KRATIS_RELOADLY.api(`/api/reloadly/operator-products?operatorId=${INTL_OP.operatorId||INTL_OP.id}`));
-  const j=await res.json(); const all=intlUnwrap(j); let items=[];
-  all.forEach(x=>{ if(Array.isArray(x.bundles)) x.bundles.forEach(b=>items.push({name:b.name||b.plan||'Bundle', price:b.price||b.amount||'', validity:b.validity||b.validityPeriod||'', id:b.id||''})); if(Array.isArray(x.data)) x.data.forEach(b=>items.push({name:b.name||'Data Bundle', price:b.price||'', validity:b.validity||'', id:b.id||''})); });
-  if(!items.length){ box.innerHTML='<p style="color:#aaa;">No fixed bundles for this operator in Sandbox — switch to <b>Airtime</b> and type any amount, or try another number.</p>'; return; }
-  box.innerHTML=items.slice(0,40).map((b,i)=>`<div onclick="intlPickBundle(${i})" style="background:#0a0a0a;border:1px solid #333;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><div><b style="color:#fff;">${b.name}</b><br><small style="color:#aaa;">${b.validity||''}</small></div><b style="color:#FFD700;">$${b.price}</b></div>`).join('');
+  const j=await res.json(); const all=intlUnwrap(j);
+  let items=[];
+  // Reloadly operator-products returns ONE operator object, not a bundles[] list.
+  // Its fixed / suggested amounts ARE the data bundles in Sandbox.
+  const src = all[0]||j.data||j||{};
+  const candidates = [
+    ...(Array.isArray(src.fixedAmounts)?src.fixedAmounts:[]),
+    ...(Array.isArray(src.localFixedAmounts)?src.localFixedAmounts:[]),
+    ...(Array.isArray(src.suggestedAmounts)?src.suggestedAmounts:[]),
+  ];
+  // suggestedAmountsMap: { "1": "100MB", "2": "250MB" } etc - use it for bundle names if present
+  const map = src.suggestedAmountsMap||src.suggestedAmountMap||{};
+  const seen=new Set();
+  candidates.forEach(a=>{ const n=Number(a); if(!n||seen.has(n)) return; seen.add(n); items.push({name: (map[String(n)]||map[n]) ? ('Data Bundle — '+(map[String(n)]||map[n])) : ('Data Bundle — $'+n), price:n, validity: src.validity||'', id:''}); });
+  // Also support a real products/bundles array if Reloadly ever returns one
+  all.forEach(x=>{ if(Array.isArray(x.bundles)) x.bundles.forEach(b=>items.push({name:b.name||b.plan||'Bundle', price:b.price||b.amount||'', validity:b.validity||b.validityPeriod||'', id:b.id||''})); if(Array.isArray(x.products)) x.products.forEach(b=>items.push({name:b.name||b.productName||'Bundle', price:b.price||b.amount||'', validity:b.validity||'', id:b.id||b.productId||''})); });
+  // Fallback: use the operator min/max to build standard bundle amounts
+  if(!items.length){
+    const std=[1,2,3,5,10,15,20,30,50].filter(a=>a>=INTL_MIN&&a<=INTL_MAX);
+    std.forEach(a=>items.push({name:'Data Bundle — $'+a, price:a, validity:'', id:''}));
+  }
+  if(!items.length){ box.innerHTML='<p style="color:#aaa;">No bundles for this operator — switch to <b>Airtime</b> and type any amount.</p>'; return; }
+  box.innerHTML=items.slice(0,40).map((b,i)=>`<div onclick="intlPickBundle(${i})" style="background:#0a0a0a;border:1px solid #333;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><div><b style="color:#fff;">${b.name}</b><br><small style="color:#aaa;">${b.validity||'Data Bundle'}</small></div><b style="color:#FFD700;">$${b.price}</b></div>`).join('');
   INTL_OP._bundles=items;
  }catch(e){ box.innerHTML='<p style="color:#ff6b6b;">Could not load bundles — try Airtime instead.</p>'; }
 }
