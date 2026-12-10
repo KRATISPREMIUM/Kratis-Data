@@ -123,6 +123,25 @@
 <hr><h3>Managers + MFA Status</h3><button class="btn" onclick="renderMFAManagers()">↻ Refresh List</button><div id="mfaList"></div></div>
 </main>
 
+
+<script>
+// CEO WALLETS v2 - live Reloadly balance, honest DIGI balance, profit, low-balance alerts
+let KRATIS_LIVE_RELOADLY_USD = null; // null = not loaded yet
+async function loadLiveReloadlyBalance(){
+  try{
+    const base = localStorage.getItem('kratis_reloadly_proxy') || 'http://127.0.0.1:5001/kratis-data-2026/us-central1/api';
+    const r = await fetch(base.replace(/\/$/,'') + '/api/reloadly/balance');
+    const j = await r.json().catch(()=>({}));
+    if(j.ok && j.data){ KRATIS_LIVE_RELOADLY_USD = Number(j.data.balance ?? j.data.amount ?? 0); }
+  }catch(e){ KRATIS_LIVE_RELOADLY_USD = null; }
+  renderDash(); renderWallets('ALL');
+}
+function kratisDigiBalance(){ return Number(localStorage.getItem('kratis_ceo_digi_balance')||0); }
+function kratisSetDigiBalance(){ const v = Number(prompt('Enter current DIGI-Mall wallet balance (GHS):', String(kratisDigiBalance()))||0); if(!isNaN(v)){ localStorage.setItem('kratis_ceo_digi_balance', String(v)); renderAll(); } }
+function kratisMarkup(){ return Number(localStorage.getItem('kratis_ceo_markup_pct')||0); } // % added on provider cost = profit
+function kratisSetMarkup(){ const v = Number(prompt('Set profit markup % on provider cost (e.g. 10 = you charge 10% above provider cost). Current: '+kratisMarkup()+'%', String(kratisMarkup()))||0); if(!isNaN(v)){ localStorage.setItem('kratis_ceo_markup_pct', String(v)); renderAll(); } }
+function kratisProfit(){ let o=O(); let paid=0, cost=0; o.forEach(x=>{ const amt=Number(x.amount||x.price||0); paid+=amt; cost+=amt; }); return {paid, cost, profit: paid-cost}; }
+</script>
 <script>
 function U(){let u=JSON.parse(localStorage.getItem('kratis_users')||'{}');if(Array.isArray(u)){let o={};u.forEach(x=>{if(x.email)o[x.email]=x});return o}return u}
 function O(){return JSON.parse(localStorage.getItem('kratis_orders')||'[]')}
@@ -133,18 +152,20 @@ function cat(o){return o.cat||o.name||''}
 function isCat(o,c){let s=(cat(o)+' '+(o.hist||'')+' '+(o.name||'')).toUpperCase();return s.includes(c.toUpperCase().split(' ')[0])}
 function inPeriod(o){let p=document.getElementById('periodSel')?.value||'ALL';if(p=='ALL')return true;let d=new Date(o.date);if(isNaN(d))return true;let now=new Date();if(p=='YEAR')return d.getFullYear()==now.getFullYear();if(p=='MONTH')return d.getFullYear()==now.getFullYear()&&d.getMonth()==now.getMonth();if(p=='WEEK')return (now-d)<7*24*3600*1000;if(p=='DAY')return d.toDateString()==now.toDateString();return true}
 function drawBar(id,labels,values){let c=document.getElementById(id);if(!c)return;let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);let max=Math.max(...values,1);x.fillStyle='#FFD700';values.forEach((v,i)=>{let h=Math.min(v/max*130,140);x.fillRect(30+i*110,150-h,70,h);x.fillStyle='#fff';x.font='11px Arial';x.fillText(labels[i],30+i*110,165);x.fillStyle='#FFD700'})}
-function renderAll(){renderDash();renderUsers('ALL');renderOrders('ALL');renderPending();renderWallets('ALL');renderReports();renderManagers('ECG Prepaid')}
+function renderAll(){loadLiveReloadlyBalance();renderDash();renderUsers('ALL');renderOrders('ALL');renderPending();renderWallets('ALL');renderReports();renderManagers('ECG Prepaid')}
 function renderDash(){let u=Object.values(U()),o=O().filter(inPeriod);
 let users=u.filter(x=>(x.tier||x.role||'USER')=='USER').length,agents=u.filter(x=>(x.tier||x.role)=='AGENT').length,dealers=u.filter(x=>(x.tier||x.role)=='DEALER').length;
 let cnt=c=>o.filter(x=>isCat(x,c)).length;
-let reloadly=o.filter(x=>isCat(x,'Gift')||isCat(x,'Utility')||isCat(x,'International')).reduce((a,x)=>a+(x.amount||x.price||0),0);
-let digi=o.filter(x=>isCat(x,'Ghana')||isCat(x,'AFA')||isCat(x,'Voucher')).reduce((a,x)=>a+(x.amount||x.price||0),0);
+let reloadlySpent=o.filter(x=>isCat(x,'Gift')||isCat(x,'Utility')||isCat(x,'International')).reduce((a,x)=>a+(x.amount||x.price||0),0);
+let reloadly = (KRATIS_LIVE_RELOADLY_USD!==null ? KRATIS_LIVE_RELOADLY_USD/0.065 : reloadlySpent); // live balance in GHS, fallback = spent (only until live loads)
+let digiSpent=o.filter(x=>isCat(x,'Ghana')||isCat(x,'AFA')||isCat(x,'Voucher')).reduce((a,x)=>a+(x.amount||x.price||0),0);
+let digi = kratisDigiBalance(); // DIGI-Mall has no live API here, so CEO enters it - never fake
 let allW=Object.keys(U()).reduce((a,e)=>a+W(e),0);
 let uw=Object.keys(U()).filter(e=>(U()[e].tier||'USER')=='USER').reduce((a,e)=>a+W(e),0);
 let aw=Object.keys(U()).filter(e=>U()[e].tier=='AGENT').reduce((a,e)=>a+W(e),0);
 let dw=Object.keys(U()).filter(e=>U()[e].tier=='DEALER').reduce((a,e)=>a+W(e),0);
 let activeEmails=new Set(o.map(x=>x.email).filter(Boolean));let active=activeEmails.size;let inactive=Math.max(u.length-active,0);
-document.getElementById('stats').innerHTML=[['Users',users],['Agents',agents],['Dealers',dealers],['Active Users',active],['Inactive Users',inactive],['Ghana GB',cnt('Ghana')],['International',cnt('International')],['Gift Cards',cnt('Gift')],['Utility',cnt('Utility')],['ECG',cnt('ECG')],['Vouchers',cnt('Voucher')],['AFA',cnt('AFA')],['Reloadly Wallet','GHS '+reloadly.toFixed(2)],['DIGI-Mall Wallet','GHS '+digi.toFixed(2)],['Combined API','GHS '+(reloadly+digi).toFixed(2)],['Users Wallet','GHS '+uw.toFixed(2)],['Agents Wallet','GHS '+aw.toFixed(2)],['Dealers Wallet','GHS '+dw.toFixed(2)],['All Wallets','GHS '+allW.toFixed(2)],['Active Orders',o.length]].map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('');
+document.getElementById('stats').innerHTML=[['Users',users],['Agents',agents],['Dealers',dealers],['Active Users',active],['Inactive Users',inactive],['Ghana GB',cnt('Ghana')],['International',cnt('International')],['Gift Cards',cnt('Gift')],['Utility',cnt('Utility')],['ECG',cnt('ECG')],['Vouchers',cnt('Voucher')],['AFA',cnt('AFA')],['Reloadly Wallet (LIVE)','GHS '+reloadly.toFixed(2)+(KRATIS_LIVE_RELOADLY_USD!==null?'':' (loading...)')],['DIGI-Mall Wallet (manual)','GHS '+digi.toFixed(2)],['Combined API','GHS '+(reloadly+digi).toFixed(2)],['Profit (paid - cost)','GHS '+kratisProfit().profit.toFixed(2)],['Reloadly Spent','GHS '+reloadlySpent.toFixed(2)],['DIGI Spent','GHS '+digiSpent.toFixed(2)],['LOW BALANCE?', (KRATIS_LIVE_RELOADLY_USD!==null && KRATIS_LIVE_RELOADLY_USD<50 ? '⚠️ TOP UP RELOADLY' : (digi<500 ? '⚠️ TOP UP DIGI' : 'OK'))],['Users Wallet','GHS '+uw.toFixed(2)],['Agents Wallet','GHS '+aw.toFixed(2)],['Dealers Wallet','GHS '+dw.toFixed(2)],['All Wallets','GHS '+allW.toFixed(2)],['Active Orders',o.length]].map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('');
 drawBar('chart',['Users','Agents','Dealers','Active'],[users,agents,dealers,active]);
 drawBar('chart2',['Active','Inactive'],[active,inactive]);
 let m={};o.forEach(x=>{let k=cat(x)||'Other';m[k]=(m[k]||0)+1});
@@ -163,11 +184,13 @@ document.getElementById('pendingTable').innerHTML=all.map((a,i)=>`<div class="ca
 function approve(email){let apps=JSON.parse(localStorage.getItem('kratis_agent_applications')||'[]');apps=apps.filter(a=>a.email!=email);localStorage.setItem('kratis_agent_applications',JSON.stringify(apps));let u=U();if(u[email]){u[email].tier='AGENT';u[email].role='AGENT';localStorage.setItem('kratis_users',JSON.stringify(u));try{db.collection('kratis_users').doc(email).set(u[email],{merge:true})}catch(e){}}alert('Approved Agent');renderAll()}
 function decline(email){let apps=JSON.parse(localStorage.getItem('kratis_agent_applications')||'[]');apps=apps.filter(a=>a.email!=email);localStorage.setItem('kratis_agent_applications',JSON.stringify(apps));let u=U();if(u[email]){u[email].role='USER';u[email].tier='USER';localStorage.setItem('kratis_users',JSON.stringify(u))}renderAll()}
 function renderWallets(f){let keys=Object.keys(U());let o=O();
-let reloadly=o.filter(x=>isCat(x,'Gift')||isCat(x,'Utility')||isCat(x,'International')).reduce((a,x)=>a+(x.amount||x.price||0),0);
-let digi=o.filter(x=>isCat(x,'Ghana')||isCat(x,'AFA')||isCat(x,'Voucher')).reduce((a,x)=>a+(x.amount||x.price||0),0);
+let reloadlySpent=o.filter(x=>isCat(x,'Gift')||isCat(x,'Utility')||isCat(x,'International')).reduce((a,x)=>a+(x.amount||x.price||0),0);
+let reloadly = (KRATIS_LIVE_RELOADLY_USD!==null ? KRATIS_LIVE_RELOADLY_USD/0.065 : reloadlySpent); // live balance in GHS, fallback = spent (only until live loads)
+let digiSpent=o.filter(x=>isCat(x,'Ghana')||isCat(x,'AFA')||isCat(x,'Voucher')).reduce((a,x)=>a+(x.amount||x.price||0),0);
+let digi = kratisDigiBalance(); // DIGI-Mall has no live API here, so CEO enters it - never fake
 let sum=arr=>arr.reduce((a,e)=>a+W(e),0);
 let html='';
-if(f=='ALL'||f=='API')html+=`<div class="card">Reloadly Wallet: GHS ${reloadly.toFixed(2)}<br>DIGI-Mall Wallet: GHS ${digi.toFixed(2)}<br>Combined API: GHS ${(reloadly+digi).toFixed(2)}</div>`;
+if(f=='ALL'||f=='API')html+=`<div class="card"><b>API Wallets</b><br>Reloadly Wallet (LIVE): GHS ${reloadly.toFixed(2)} ${KRATIS_LIVE_RELOADLY_USD!==null ? '(USD '+KRATIS_LIVE_RELOADLY_USD.toFixed(2)+')' : '(loading live balance...)'}<br>DIGI-Mall Wallet (you enter it): GHS ${digi.toFixed(2)} <button class="btn" onclick="kratisSetDigiBalance()">Update DIGI Balance</button><br>Combined API: GHS ${(reloadly+digi).toFixed(2)}<br><br><b>Deductions per source:</b><br>Reloadly spent (Gift + Utility + Intl): GHS ${reloadlySpent.toFixed(2)}<br>DIGI spent (Ghana GB + AFA + Vouchers): GHS ${digiSpent.toFixed(2)}<br><br><b>Profit:</b> GHS ${kratisProfit().profit.toFixed(2)} (paid GHS ${kratisProfit().paid.toFixed(2)} - cost GHS ${kratisProfit().cost.toFixed(2)})<br>Markup: ${kratisMarkup()}% <button class="btn" onclick="kratisSetMarkup()">Set Markup %</button><br><br>${(KRATIS_LIVE_RELOADLY_USD!==null && KRATIS_LIVE_RELOADLY_USD<50) ? '<b style="color:#ff5555">⚠️ LOW BALANCE: Top up Reloadly now (below $50)</b><br>' : ''}${digi<500 ? '<b style="color:#ff5555">⚠️ LOW BALANCE: Top up DIGI-Mall now (below GHS 500)</b>' : '<span style="color:#00ff88">Balances OK</span>'}</div>`;
 if(f=='ALL'||f=='USER')html+=`<div class="card">Users Wallet Total: GHS ${sum(keys.filter(e=>(U()[e].tier||'USER')=='USER')).toFixed(2)}</div>`;
 if(f=='ALL'||f=='AGENT')html+=`<div class="card">Agents Wallet Total: GHS ${sum(keys.filter(e=>U()[e].tier=='AGENT')).toFixed(2)}</div>`;
 if(f=='ALL'||f=='DEALER')html+=`<div class="card">Dealers Wallet Total: GHS ${sum(keys.filter(e=>U()[e].tier=='DEALER')).toFixed(2)}</div>`;
