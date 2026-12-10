@@ -2306,7 +2306,7 @@ function openKratisCheckout(title, info, fieldsHtml, onConfirm){
   document.getElementById('kratisCheckoutFields').innerHTML=fieldsHtml||'';
   document.getElementById('kratisCheckoutMsg').textContent='';
   const btn=document.getElementById('kratisCheckoutConfirm'); btn.disabled=false; btn.textContent='Confirm & Pay →';
-  btn.onclick=async()=>{ btn.disabled=true; btn.textContent='Processing…'; try{ await onConfirm(); }catch(e){ document.getElementById('kratisCheckoutMsg').textContent='Service is temporarily unavailable. Please try again. Your order was not placed.'; alert('Service is temporarily unavailable. Please try again. Your order was not placed.'); } btn.disabled=false; btn.textContent='Confirm & Pay →'; };
+  btn.onclick=async()=>{ btn.disabled=true; btn.textContent='Processing…'; try{ await onConfirm(); }catch(e){ const m=String(e.message||e); const show=(m==='Wallet top-up needed') ? 'Top up your wallet first, then try again.' : (m.length<220 ? m : 'Service is temporarily unavailable. Please try again. Your order was not placed.'); document.getElementById('kratisCheckoutMsg').textContent=show; alert(show); } btn.disabled=false; btn.textContent='Confirm & Pay →'; };
   const m=document.getElementById('kratisCheckout'); m.style.display='flex';
 }
 function closeKratisCheckout(){ document.getElementById('kratisCheckout').style.display='none'; }
@@ -2329,11 +2329,13 @@ async function buyGiftCard(id){
       +'<label style="color:#aaa;font-size:12px;">Email (to receive the card)</label><input id="kcEmail" type="email" placeholder="you@example.com" style="width:100%;background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:12px;margin:4px 0;" />',
       async()=>{
         const amount = Number(document.getElementById('kcAmount').value);
+        if(!kratisWalletCheck(amount, true)) throw new Error('Wallet top-up needed');
         const email = document.getElementById('kcEmail').value||'';
         if(!amount || amount<=0) throw new Error('Enter an amount');
         const res = await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/giftcards/order'), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({productId: Number(id), quantity:1, amount, recipientEmail: email, customId:'KRATIS-GIFT-'+Date.now()})});
         const j = await res.json().catch(()=>({ok:false}));
         if(!res.ok || j.ok===false) throw new Error(j.error||'Order failed');
+        kratisWalletDeduct(amount/0.065);
         const code = kratisFindCode(j.data||j);
         try{ if(typeof saveMyOrder==='function') saveMyOrder({id:'KR-GIFT-'+Date.now().toString().slice(-6), name:name, recipient:email, phone:email, to:email, size:name, network:'Gift Cards', net:'Gift Cards', price:amount, amount:amount, amt:amount, cat:'GIFT CARD', hist:'GIFT CARD', status:'Delivered - Gift Card Sent'}); if(typeof renderHistory==='function') renderHistory(); }catch(e){}
         document.getElementById('kratisCheckoutFields').innerHTML = '<div style="background:#0a2e1a;border:1px solid #2ecc71;border-radius:12px;padding:14px;text-align:center;"><b style="color:#2ecc71;">✅ Order successful!</b><p style="color:#fff;font-size:13px;margin:8px 0;">'+name+' — $'+amount+'</p>'+(code?'<p style="color:#FFD700;font-size:14px;word-break:break-all;">Code / PIN: <b>'+code+'</b></p><p style="color:#aaa;font-size:11px;">Keep this code safe.</p>':'<p style="color:#aaa;font-size:12px;">Your card details have been sent. Check History for your order.</p>')+'</div>';
@@ -2344,23 +2346,55 @@ async function buyGiftCard(id){
 // UTILITY CHECKOUT - Continue button had no action before. Now it opens checkout and calls the pay endpoint.
 function continueUtility(){
   if(!selectedBiller){ alert('Please tap a biller first.'); return; }
-  openKratisCheckout('Pay '+selectedBiller.name, 'Enter your account / meter number and amount.',
+  openKratisCheckout('Pay '+selectedBiller.name, 'Enter your account / meter number and amount. Amount is in USD. Enter 10 or more.',
     '<label style="color:#aaa;font-size:12px;">Account / Meter Number</label><input id="kcAccount" type="text" placeholder="e.g. 123456789" style="width:100%;background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:12px;margin:4px 0 10px;" />'
     +'<label style="color:#aaa;font-size:12px;">Amount</label><input id="kcUtilAmount" type="number" value="10" min="1" style="width:100%;background:#222;color:#fff;border:1px solid #555;padding:10px;border-radius:12px;margin:4px 0;" />',
     async()=>{
       const account = document.getElementById('kcAccount').value||'';
+      if(!kratisWalletCheck(Number(document.getElementById('kcUtilAmount').value||0), true)) throw new Error('Wallet top-up needed');
       const amount = Number(document.getElementById('kcUtilAmount').value);
       if(!account) throw new Error('Enter account number');
       if(!amount || amount<=0) throw new Error('Enter amount');
       const res = await fetch(window.KRATIS_RELOADLY.api('/api/reloadly/utility/pay'), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({billerId: selectedBiller.id, accountNumber: account, amount, customId:'KRATIS-UTIL-'+Date.now()})});
       const j = await res.json().catch(()=>({ok:false}));
       if(!res.ok || j.ok===false) throw new Error(j.error||'Payment failed');
+      kratisWalletDeduct(Number(document.getElementById('kcUtilAmount').value||0)/0.065);
       try{ if(typeof saveMyOrder==='function') saveMyOrder({id:'KR-UTIL-'+Date.now().toString().slice(-6), name:selectedBiller.name, recipient:account, phone:account, to:account, size:selectedBiller.name, network:'Utility', net:'Utility', price:amount, amount:amount, amt:amount, cat:'UTILITY', hist:'UTILITY', status:'Delivered - Utility Paid'}); if(typeof renderHistory==='function') renderHistory(); }catch(e){}
       document.getElementById('kratisCheckoutFields').innerHTML = '<div style="background:#0a2e1a;border:1px solid #2ecc71;border-radius:12px;padding:14px;text-align:center;"><b style="color:#2ecc71;">✅ Payment successful!</b><p style="color:#fff;font-size:13px;margin:8px 0;">'+selectedBiller.name+' — '+amount+'</p><p style="color:#aaa;font-size:12px;">Account: '+account+'<br>Check History for your receipt.</p></div>';
       document.getElementById('kratisCheckoutConfirm').style.display='none';
     });
 }
 document.getElementById('utilityContinue')?.addEventListener('click', continueUtility);
+</script>
+
+
+<script>
+// WALLET GATE - no order without wallet balance. Every checkout must call kratisWalletCheck() first.
+function kratisWalletBalance(){
+  try{ if(typeof getWallet==='function'){ const v=getWallet(); if(!isNaN(v)) return Number(v); } }catch(e){}
+  try{ const raw=localStorage.getItem('kratis_wallet')||'0'; return Number(String(raw).replace(/[^0-9.]/g,''))||0; }catch(e){ return 0; }
+}
+function kratisWalletDeduct(ghs){
+  try{
+    if(typeof getWallet==='function' && typeof setWallet==='function'){ setWallet(Math.max(0, getWallet()-ghs)); }
+    else { localStorage.setItem('kratis_wallet', String(Math.max(0, kratisWalletBalance()-ghs))); }
+    if(typeof WALLET!=='undefined'){ WALLET=Math.max(0, WALLET-ghs); }
+    if(typeof renderWallet==='function') renderWallet();
+    if(typeof updateTierUI==='function') updateTierUI();
+  }catch(e){}
+}
+// amountUSD=true for Gift Cards / Intl / Utility (priced in USD), false for GHS-priced services. 1 USD = ~15.38 GHS (RATES.USD 0.065)
+function kratisWalletCheck(amount, amountUSD){
+  const bal=kratisWalletBalance();
+  const required = amountUSD ? (Number(amount)/0.065) : Number(amount);
+  if(!bal || bal < required){
+    const msg='Top up your wallet first. Your balance is GHS '+bal.toFixed(2)+', but this order needs about GHS '+required.toFixed(2)+'. Tap Top Up to add money, then try again.';
+    alert(msg);
+    try{ if(typeof go==='function') go('wallet'); }catch(e){}
+    return false;
+  }
+  return true;
+}
 </script>
 
 </body>
