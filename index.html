@@ -1130,7 +1130,7 @@ async function submitAFA(){
  <div id="topup-paystack">
  <input id="walletAmt" type="number" class="input" placeholder="Amount e.g. 100">
  <button class="btn-gold" style="width:100%;margin-top:12px" onclick="payWithPaystack()">Pay with Paystack</button>
- <p style="font-size:11px;color:#888;margin-top:8px">Paystack will confirm automatically. Wallet added instantly.</p>
+ <p id="paystackStatus" style="font-size:11px;color:#FFD700;margin-top:8px">Paystack will confirm automatically. Wallet added instantly.</p>
  </div>
 
  <!-- MANUAL -->
@@ -1170,25 +1170,47 @@ function copyText(t){ navigator.clipboard.writeText(t); alert('Copied: '+t); }
 function payWithPaystack(){
  const amt = parseFloat(document.getElementById('walletAmt').value);
  if(!amt || amt<1) return alert('Enter valid amount');
- 
- // TODO: Replace with your Paystack public key
- const handler = PaystackPop.setup({
- key: 'pk_test_43520dcb3b88c090998819f73b0333d4c0c2f5d0', 
- email: _e === 'guest' ? 'user@kratis.com' : _e,
- amount: amt * 100,
- currency: 'GHS',
- callback: function(response){
- // Paystack success - auto add
- WALLET += amt; setWallet(WALLET); renderWallet();
- saveRealDeposit(amt, response.reference, 'paystack');
- const dep={id:'DEP-'+Math.floor(1000+Math.random()*9000), name:'Wallet Top-up - Paystack', recipient:'Wallet', amount:amt, amt:amt, price:amt, bal:WALLET, cat:'DEPOSIT', hist:'DEPOSIT', status:'Completed - Paystack', date:new Date().toLocaleString(), txId: response.reference, method:'paystack'};
- saveMyOrder(dep); ORDERS.push(dep); renderHistory();
- notify('✅ Paystack Top-up Successful! GHS '+amt);
- },
- onClose: function(){ alert('Payment cancelled'); }
- });
- handler.openIframe();
+ // --- PAYSTACK KEY: paste your FULL key here, replacing everything between the quotes ---
+ // It must look exactly like: pk_test_xxxxxxxxxxxxxxxx  (one key, no extra words)
+ const PAYSTACK_KEY = (window.KRATIS_PAYSTACK_KEY || 'pk_test_YOUR_PAYSTACK_PUBLIC_KEY');
+ const keyBad = !PAYSTACK_KEY || PAYSTACK_KEY.indexOf('YOUR')!==-1 || PAYSTACK_KEY.indexOf('PUBLIC_KEY')!==-1 || PAYSTACK_KEY.indexOf('pk_test_pk_')!==-1 || PAYSTACK_KEY.indexOf('pk_live_pk_')!==-1 || !/^pk_(test|live)_[A-Za-z0-9]+$/.test(PAYSTACK_KEY);
+ if(keyBad){
+   alert('Paystack key is not correct. It looks like the key was pasted on top of the placeholder, so it became doubled (pk_test_pk_test_..._PUBLIC_KEY). Fix: open the .html file, find PAYSTACK_KEY, delete EVERYTHING between the quotes and paste your ONE full key (pk_test_...) there, save and re-upload. Using Manual MoMo for now.');
+   try{ if(typeof switchTopup==='function') switchTopup('manual'); }catch(e){}
+   return;
+ }
+ if(typeof PaystackPop === 'undefined'){
+   alert('Paystack did not load (check internet or turn off ad-blocker for this site), then try again. Using Manual MoMo for now.');
+   try{ if(typeof switchTopup==='function') switchTopup('manual'); }catch(e){}
+   return;
+ }
+ try{
+   const handler = PaystackPop.setup({
+     key: PAYSTACK_KEY,
+     email: _e === 'guest' ? 'user@kratis.com' : _e,
+     amount: amt * 100,
+     currency: 'GHS',
+     callback: function(response){
+       WALLET += amt; setWallet(WALLET); renderWallet();
+       saveRealDeposit(amt, response.reference, 'paystack');
+       const dep={id:'DEP-'+Math.floor(1000+Math.random()*9000), name:'Wallet Top-up - Paystack', recipient:'Wallet', amount:amt, amt:amt, price:amt, bal:WALLET, cat:'DEPOSIT', hist:'DEPOSIT', status:'Completed - Paystack', date:new Date().toLocaleString(), txId: response.reference, method:'paystack'};
+       saveMyOrder(dep); ORDERS.push(dep); renderHistory();
+       notify('✅ Paystack Top-up Successful! GHS '+amt);
+     },
+     onClose: function(){ alert('Payment cancelled'); }
+   });
+   handler.openIframe();
+ }catch(err){
+   alert('Paystack could not open: ' + (err && err.message ? err.message : err) + '. The key may be wrong - please copy it again, exactly as shown in Paystack, and paste it over the whole placeholder.');
+ }
 }
+// Show Paystack status under the button so you can see BEFORE tapping
+try{
+  const _k = (window.KRATIS_PAYSTACK_KEY || 'pk_test_YOUR_PAYSTACK_PUBLIC_KEY');
+  const _ok = /^pk_(test|live)_[A-Za-z0-9]+$/.test(_k);
+  const _el = document.getElementById('paystackStatus');
+  if(_el) _el.textContent = _ok ? ('Paystack: Connected (' + (_k.indexOf('pk_test_')===0 ? 'Test' : 'Live') + ' key, ending ...' + _k.slice(-4) + ') - tap Pay with Paystack') : 'Paystack: NOT connected - key is still a placeholder or doubled. Use Manual MoMo or fix the key.';
+}catch(e){}
 
 function submitManualTopup(){
  const amt = parseFloat(document.getElementById('manualAmt').value);
