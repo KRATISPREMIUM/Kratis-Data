@@ -1172,7 +1172,7 @@ function payWithPaystack(){
  if(!amt || amt<1) return alert('Enter valid amount');
  // --- PAYSTACK KEY: paste your FULL key here, replacing everything between the quotes ---
  // It must look exactly like: pk_test_xxxxxxxxxxxxxxxx  (one key, no extra words)
- const PAYSTACK_KEY = (window.KRATIS_PAYSTACK_KEY || 'pk_test_YOUR_PAYSTACK_PUBLIC_KEY');
+ const PAYSTACK_KEY = (window.KRATIS_PAYSTACK_KEY || 'pk_live_16a471d1bf3307ccf2dbd2f18394d47d8e96ce99');
  const keyBad = !PAYSTACK_KEY || PAYSTACK_KEY.indexOf('YOUR')!==-1 || PAYSTACK_KEY.indexOf('PUBLIC_KEY')!==-1 || PAYSTACK_KEY.indexOf('pk_test_pk_')!==-1 || PAYSTACK_KEY.indexOf('pk_live_pk_')!==-1 || !/^pk_(test|live)_[A-Za-z0-9]+$/.test(PAYSTACK_KEY);
  if(keyBad){
    alert('Paystack key is not correct. It looks like the key was pasted on top of the placeholder, so it became doubled (pk_test_pk_test_..._PUBLIC_KEY). Fix: open the .html file, find PAYSTACK_KEY, delete EVERYTHING between the quotes and paste your ONE full key (pk_test_...) there, save and re-upload. Using Manual MoMo for now.');
