@@ -1169,7 +1169,7 @@ function copyText(t){ navigator.clipboard.writeText(t); alert('Copied: '+t); }
 
 // ===== PAYSTACK KEY - PASTE YOUR KEY HERE ONLY, ONCE =====
 // Delete everything between the quotes below and paste your ONE full key, e.g. pk_test_xxxxxxxxxxxxxxxx
-window.KRATIS_PAYSTACK_KEY = 'pk_live_16a471d1bf3307ccf2dbd2f18394d47d8e96ce99';
+window.KRATIS_PAYSTACK_KEY = 'pk_test_43520dcb3b88c090998819f73b0333d4c0c2f5d0';
 function payWithPaystack(){
  const amt = parseFloat(document.getElementById('walletAmt').value);
  if(!amt || amt<1) return alert('Enter valid amount');
