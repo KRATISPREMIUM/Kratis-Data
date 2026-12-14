@@ -320,6 +320,11 @@ body{padding-top:38px}
 </div>
 </div>
 
+<style>
+.topbar{flex-wrap:wrap;gap:8px}
+.topbar .wallet{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media (max-width:900px){ #tierBadge{display:none} .topbar .tier-switch button{font-size:11px;padding:6px 8px} .topbar .wallet button{padding:6px 8px;font-size:11px} #bal{font-size:13px} }
+</style>
 <div class="main">
 <div class="topbar"><button id="menuBtn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
 <div style="display:flex;gap:12px;align-items:center">
@@ -1223,6 +1228,7 @@ function makeCard(p){
 
 function renderDashboard(){
  document.getElementById('s-orders').innerText=ORDERS.length;
+ try{ const sw=document.getElementById('s-wallet'); if(sw) sw.innerText='GHS '+Number(WALLET||0).toFixed(2); }catch(e){}
  document.getElementById('dash-grid').innerHTML=PRODUCTS.slice(0,8).map(p=>makeCard(p)).join('');
 }
 function renderGB(){
@@ -1272,32 +1278,60 @@ function renderServices(){
 }
 
 // ===== MANUAL TOP-UP: pull wallet + deposit status from cloud (so Confirm by CEO actually shows) =====
+function updateWalletUI(){
+  try{
+    const txt = 'GHS ' + Number(WALLET||0).toFixed(2);
+    const balEl = document.getElementById('bal'); if(balEl) balEl.innerText = txt;
+    const sw = document.getElementById('s-wallet'); if(sw) sw.innerText = txt;
+    const bb = document.getElementById('buyBal'); if(bb) bb.innerText = txt;
+  }catch(e){}
+}
+function mergeCloudOrder(d){
+  if(!d || !d.id) return false;
+  const i = ORDERS.findIndex(o=>o.id===d.id);
+  if(i===-1){ ORDERS.push(d); return true; }
+  let ch=false;
+  if(ORDERS[i].status!==d.status){ ORDERS[i].status=d.status; ch=true; }
+  if(d.bal!==undefined && ORDERS[i].bal!==d.bal){ ORDERS[i].bal=d.bal; ch=true; }
+  if(!ORDERS[i].txId && d.txId){ ORDERS[i].txId=d.txId; ch=true; }
+  if(!ORDERS[i].senderPhone && d.senderPhone){ ORDERS[i].senderPhone=d.senderPhone; ch=true; }
+  return ch;
+}
+function persistMyOrders(){
+  try{
+    let all = JSON.parse(localStorage.getItem('kratis_orders')||'[]');
+    ORDERS.forEach(o=>{ const j=all.findIndex(x=>x.id===o.id); if(j===-1) all.push(o); else all[j]=o; });
+    localStorage.setItem('kratis_orders', JSON.stringify(all));
+  }catch(e){}
+}
 async function syncWalletFromCloud(){
   try{
     if(typeof db==='undefined'||!db) return;
     const email = currentEmail(); if(!email||email==='guest') return;
-    // 1) Wallet: Firestore kratis_users doc is the truth after CEO/Manager confirms
     try{
       const u = await db.collection('kratis_users').doc(email).get();
       if(u.exists && typeof u.data().wallet==='number'){
         const cloudBal = parseFloat(u.data().wallet||0);
-        const localBal = getWallet();
-        if(cloudBal > localBal){ setWallet(cloudBal); WALLET = cloudBal; }
-        else if(cloudBal!==localBal){ /* keep higher local if user just paid locally, cloud will catch up on next confirm */ }
+        if(cloudBal !== Number(WALLET||0)){ WALLET = cloudBal; setWallet(cloudBal); }
       }
     }catch(e){}
-    // 2) Own deposit orders: update status (Pending -> Completed) from cloud
+    let changed=false;
     try{
       const snap = await db.collection('kratis_orders').where('email','==',email).get();
-      let changed=false;
-      snap.forEach(doc=>{ const d=doc.data(); const i=ORDERS.findIndex(o=>o.id===d.id); if(i>-1 && ORDERS[i].status!==d.status){ ORDERS[i].status=d.status; ORDERS[i].bal=d.bal??ORDERS[i].bal; changed=true; } });
-      if(changed){ localStorage.setItem('kratis_orders', JSON.stringify(JSON.parse(localStorage.getItem('kratis_orders')||'[]').map(o=>{ const f=ORDERS.find(x=>x.id===o.id); return f?f:o; }))); }
+      snap.forEach(doc=>{ if(mergeCloudOrder(doc.data())) changed=true; });
     }catch(e){}
-    renderWallet(); if(typeof renderHistory==='function') renderHistory();
+    try{
+      const snap2 = await db.collection('kratis_manual_topups').where('userEmail','==',email).get();
+      snap2.forEach(doc=>{ if(mergeCloudOrder(doc.data())) changed=true; });
+    }catch(e){}
+    if(changed) persistMyOrders();
+    updateWalletUI();
+    try{ renderDashboard(); }catch(e){}
+    try{ if(document.getElementById('view-wallet') && !document.getElementById('view-wallet').classList.contains('hidden')) renderWallet(); }catch(e){}
+    try{ if(document.getElementById('view-history') && !document.getElementById('view-history').classList.contains('hidden') && typeof renderHistory==='function') renderHistory(); }catch(e){}
   }catch(e){}
 }
-window.addEventListener('load', function(){ setTimeout(syncWalletFromCloud, 1500); setInterval(syncWalletFromCloud, 30000); });
-
+window.addEventListener('load', function(){ setTimeout(syncWalletFromCloud, 1500); setInterval(syncWalletFromCloud, 10000); });
 function renderWallet(){
   document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));
   document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
@@ -1308,7 +1342,7 @@ function renderWallet(){
   if(balEl) balEl.innerText='GHS '+WALLET.toFixed(2);
   let deps=ORDERS.filter(o=>o.hist==='DEPOSIT');
   let hist=document.getElementById('walletHistory');
-  if(hist) hist.innerHTML = deps.length ? deps.slice(-3).reverse().map(d=>d.id+' - GHS '+d.amount+' - '+d.status+'<br>Tx: '+(d.txId||'-')+' • From: '+(d.senderPhone||'-')).join('<br>') : 'No deposits yet';
+  if(hist) hist.innerHTML = deps.length ? deps.slice().reverse().map(d=>'<div style="padding:6px 0;border-bottom:1px solid #222">'+d.id+' - GHS '+d.amount+' - '+d.status+'<br>Tx: '+(d.txId||'-')+' • From: '+(d.senderPhone||'-')+'</div>').join('') : 'No deposits yet';
   window.scrollTo(0,0);
 }
   function renderHistory(){
@@ -1743,8 +1777,9 @@ function applyPrices(){
 function renderAllProducts(){ try{renderDashboard();renderGB();}catch(e){} }
 // COUNTDOWN FROM CEO
 function startCountdown(){
-  let end = Date.now() + 2*60*60*1000;
+  let end = parseInt(localStorage.getItem('kratis_flash_end')||'0',10);
   if(KRATIS_SETTINGS.flashEnd){ let t=new Date(KRATIS_SETTINGS.flashEnd).getTime(); if(!isNaN(t) && t>Date.now()) end=t; }
+  if(!end || end<=Date.now()){ end = Date.now() + 2*60*60*1000; localStorage.setItem('kratis_flash_end', String(end)); }
   setInterval(()=>{
     let d=end-Date.now(); if(d<0) d=0;
     let h=String(Math.floor(d/3600000)).padStart(2,'0'), m=String(Math.floor(d/60000)%60).padStart(2,'0'), s=String(Math.floor(d/1000)%60).padStart(2,'0');
