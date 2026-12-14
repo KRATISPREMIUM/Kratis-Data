@@ -955,8 +955,11 @@ function payWithPaystack(){
 function submitManualTopup(){
   const amt = parseFloat(document.getElementById('manualAmt').value);
   const txId = document.getElementById('manualTxId').value.trim();
-  const phone = document.getElementById('manualPhone').value.trim();
+  let phone = document.getElementById('manualPhone').value.replace(/[^0-9]/g,'');
+  if(phone.startsWith('233') && phone.length===12) phone='0'+phone.slice(3);
   if(!amt || !txId || !phone) return alert('Fill Amount, Transaction ID and your Number');
+  if(phone.length!==10 || !phone.startsWith('0')) return alert('Enter your real 10-digit MoMo number, e.g. 0551234567. You entered: '+phone);
+  if(!/^[0-9]{6,}$/.test(txId)) return alert('Enter the real Transaction ID from your MoMo SMS.');
 
   const dep = {
     id:'DEP-'+Math.floor(1000+Math.random()*9000),
@@ -973,6 +976,7 @@ function submitManualTopup(){
   };
   dep.userName = localStorage.getItem('kratis_name')||'';
   dep.tier = (localStorage.getItem('kratis_tier')||'USER').toUpperCase();
+  dep.userEmail = currentEmail(); dep.email = currentEmail();
   saveMyOrder(dep); ORDERS.push(dep);
   // Also save separate list for manager - LOCAL + FIRESTORE (localStorage alone never reaches CEO on another phone)
   let pend = JSON.parse(localStorage.getItem('kratis_manual_topups')||'[]');
