@@ -136,7 +136,7 @@ function cat(o){return o.cat||o.name||''}
 function isCat(o,c){let s=(cat(o)+' '+(o.hist||'')+' '+(o.name||'')).toUpperCase();return s.includes(c.toUpperCase().split(' ')[0])}
 function inPeriod(o){let p=document.getElementById('periodSel')?.value||'ALL';if(p=='ALL')return true;let d=new Date(o.date);if(isNaN(d))return true;let now=new Date();if(p=='YEAR')return d.getFullYear()==now.getFullYear();if(p=='MONTH')return d.getFullYear()==now.getFullYear()&&d.getMonth()==now.getMonth();if(p=='WEEK')return (now-d)<7*24*3600*1000;if(p=='DAY')return d.toDateString()==now.toDateString();return true}
 function drawBar(id,labels,values){let c=document.getElementById(id);if(!c)return;let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);let max=Math.max(...values,1);x.fillStyle='#FFD700';values.forEach((v,i)=>{let h=Math.min(v/max*130,140);x.fillRect(30+i*110,150-h,70,h);x.fillStyle='#fff';x.font='11px Arial';x.fillText(labels[i],30+i*110,165);x.fillStyle='#FFD700'})}
-function renderAll(){renderDash();renderUsers('ALL');renderOrders('ALL');renderTopups('Pending');renderPending();renderWallets('ALL');renderReports();renderManagers('ECG Prepaid')}
+function renderAll(){ try{renderDash();}catch(e){} try{renderUsers('ALL');}catch(e){} try{renderOrders('ALL');}catch(e){} try{renderTopups('Pending');}catch(e){} try{renderPending();}catch(e){} try{renderWallets('ALL');}catch(e){} try{renderReports();}catch(e){} try{renderManagers('ECG Prepaid');}catch(e){} }
 function renderDash(){let u=Object.values(U()),o=O().filter(inPeriod);
 let users=u.filter(x=>(x.tier||x.role||'USER')=='USER').length,agents=u.filter(x=>(x.tier||x.role)=='AGENT').length,dealers=u.filter(x=>(x.tier||x.role)=='DEALER').length;
 let cnt=c=>o.filter(x=>isCat(x,c)).length;
@@ -180,7 +180,7 @@ function renderReports(){let r=R();document.getElementById('reportsTable').inner
 function replyReport(i){let r=R();let inp=document.getElementById('rep'+i);let f=document.getElementById('repImg'+i).files[0];let done=()=>{r[i].reply=inp.value;r[i].status='Replied by CEO/Complaint Manager';localStorage.setItem('kratis_reports',JSON.stringify(r));try{if(r[i].firestoreId)db.collection('reports').doc(r[i].firestoreId).set(r[i],{merge:true})}catch(e){}alert('Replied');renderAll()};if(f){let rd=new FileReader();rd.onload=()=>{r[i].replyImg=rd.result;done()};rd.readAsDataURL(f)}else done()}
 
 // ===== CEO MANUAL TOP-UPS: full proof + confirm auto-credits wallet in Firestore =====
-function getTopupsCEO(){ let m={}; try{ JSON.parse(localStorage.getItem('kratis_manual_topups')||'[]').forEach(t=>m[t.id]=t); }catch(e){} O().filter(o=>o.cat==='DEPOSIT'&&o.method==='manual').forEach(o=>m[o.id]=o); return Object.values(m).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))); }
+function getTopupsCEO(){ let m={}; try{ JSON.parse(localStorage.getItem('kratis_manual_topups')||'[]').forEach(t=>{ if(t&&t.id&&parseFloat(t.amount)>0) m[t.id]=t; }); }catch(e){} O().filter(o=>o.cat==='DEPOSIT'&&o.method==='manual'&&o.id&&parseFloat(o.amount||o.price)>0).forEach(o=>m[o.id]=o); return Object.values(m).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))); }
 function renderTopups(filter){
   let data = getTopupsCEO();
   let rows = data.filter(t=>filter==='ALL' || String(t.status||'').includes(filter) || (filter==='Pending'&&String(t.status||'').includes('Pending')));
@@ -246,7 +246,7 @@ let snap=await db.collection('kratis_users').get();let users=U();snap.forEach(do
 let osnap=await db.collection('kratis_orders').get();let orders=[];osnap.forEach(doc=>{orders.push(doc.data())});if(orders.length)localStorage.setItem('kratis_orders',JSON.stringify(orders));
 let rsnap=await db.collection('reports').get();let reps=[];rsnap.forEach(doc=>{let d=doc.data();d.firestoreId=doc.id;reps.push(d)});if(reps.length)localStorage.setItem('kratis_reports',JSON.stringify(reps));
 let tsnap=await db.collection('kratis_manual_topups').get();let tops=[];tsnap.forEach(doc=>tops.push(doc.data()));if(tops.length){ let cur={}; try{JSON.parse(localStorage.getItem('kratis_manual_topups')||'[]').forEach(t=>cur[t.id]=t)}catch(e){}; tops.forEach(t=>cur[t.id]=t); localStorage.setItem('kratis_manual_topups',JSON.stringify(Object.values(cur))); }
-document.getElementById('syncMsg').innerText='✅ Synced from Firebase: '+Object.keys(users).length+' users, '+orders.length+' orders, '+tops.length+' manual top-ups';
+document.getElementById('syncMsg').innerText='✅ Synced from Firebase: '+Object.keys(users).length+' users, '+orders.length+' orders, '+getTopupsCEO().length+' manual top-ups';
 }catch(e){document.getElementById('syncMsg').innerText='Local mode: '+e.message}
 renderAll()}
 async function createManager(){
