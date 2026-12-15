@@ -440,6 +440,27 @@ function KRATIS_API(path){
     return base + path;
   }catch(e){ return path; }
 }
+
+// kratisFetch: the running backend (v17.1) may name its routes differently from v15.
+// Try all 3 shapes, return the first one that is NOT a 404. Same Promise<Response> as fetch().
+async function kratisFetch(path, opts){
+  const base = KRATIS_API(path);
+  const variants = [base];
+  // /api/reloadly/giftcards -> /reloadly/giftcards
+  if(base.includes('/api/reloadly/')) variants.push(base.replace('/api/reloadly/','/reloadly/'));
+  // /api/reloadly/giftcards -> /giftcards  (and /api/utility -> /utility, etc.)
+  if(base.includes('/api/reloadly/')) variants.push(base.replace('/api/reloadly/','/'));
+  if(base.includes('/api/digimall/')) variants.push(base.replace('/api/digimall/','/digimall/'));
+  let lastRes = null;
+  for(const url of variants){
+    try{
+      const r = await fetch(url, opts);
+      if(r.status !== 404) return r;
+      lastRes = r;
+    }catch(e){ lastRes = null; }
+  }
+  return lastRes || fetch(base, opts);
+}
 </script>
 <script>
 async function checkBundle(){
@@ -449,7 +470,7 @@ async function checkBundle(){
   let full='+'+cc+ph;
   document.getElementById('bundleList').innerHTML='<p style="color:#FFD700;">Checking '+full+' bundles via Kratis...</p>';
   try{
-    const res=await fetch(KRATIS_API(`/api/reloadly/bundles?phone=${encodeURIComponent(full)}`));
+    const res=await kratisFetch(`/api/reloadly/bundles?phone=${encodeURIComponent(full)}`);
     const data=await res.json();
     let html='';
     data.forEach(b=>{ html+=`<div style="background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;"><div><b>${b.name||b.plan}</b><br><small style="color:#888">${b.validity||''}</small></div><button onclick="buyBundle('${b.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;">Buy ${b.price||''}</button></div>`; });
@@ -490,7 +511,7 @@ function checkReloadly(){
   if(!ph){alert('Enter number'); return;}
   let full = '+'+cc+ph;
   document.getElementById('reloadlyList').innerHTML = '<p style="color:#FFD700;">Checking '+full+'...</p>';
-  fetch(KRATIS_API(`/api/reloadly/operator?phone=${encodeURIComponent(full)}&country=GH`)).then(r=>r.json()).then(data=>{
+  kratisFetch(`/api/reloadly/operator?phone=${encodeURIComponent(full)}&country=GH`).then(r=>r.json()).then(data=>{
     const ops = Array.isArray(data) ? data : (data.operators || data.content || []);
     const op = ops[0] || data;
     const name = op.operatorName || op.name || (data.operator && data.operator.name) || 'Operator';
@@ -566,7 +587,7 @@ async function loadGiftCards(){
   
   try{
     // TODO: Replace with your actual API endpoint
-    const res = await fetch(KRATIS_API(`/api/reloadly/giftcards?country=${country}&category=${category}&global=${globalProd}&search=${search}`));
+    const res = await kratisFetch(`/api/reloadly/giftcards?country=${country}&category=${category}&global=${globalProd}&search=${search}`);
     const data = await res.json();
     
     let html = '';
@@ -645,7 +666,7 @@ async function loadESIM(){
   const size=document.getElementById('esimSize').value;
   document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis...</p>';
   try{
-    const res=await fetch(KRATIS_API(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`));
+    const res=await kratisFetch(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`);
     const data=await res.json();
     let html='';
     data.forEach(e=>{ html+=`<div style="background:#111;border:1px solid #333;border-radius:12px;padding:14px;"><b>${e.name||region+' eSIM'}</b><br><small style="color:#888">${e.validity||'30 days'}</small><br><button onclick="buyESIM('${e.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Buy ${e.price||''}</button></div>`; });
@@ -667,7 +688,7 @@ async function loadVCards(){
   const amt=document.getElementById('vcardAmt').value;
   document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Kratis Swype...</p>';
   try{
-    const res=await fetch(KRATIS_API(`/api/reloadly/prepaid-cards?amount=${amt}`));
+    const res=await kratisFetch(`/api/reloadly/prepaid-cards?amount=${amt}`);
     const data=await res.json();
     let html='';
     data.forEach(c=>{ html+=`<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:16px;"><b>💳 ${c.name||'Swype Visa'}</b><br><small style="color:#aaa">\$${amt} • Virtual</small><br><button onclick="buyVCard('${c.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Create Card</button></div>`; });
@@ -734,7 +755,7 @@ async function loadUtility(){
   // Kratis: https://utilities.reloadly.com/billers?countryCode=NG&type=electricity etc
   
   try{
-    const res = await fetch(KRATIS_API(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`));
+    const res = await kratisFetch(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`);
     const data = await res.json();
     
     let html = '';
@@ -913,7 +934,7 @@ async function submitAFA(){
     // Backend call to Digi-mall API - NEVER expose API key in frontend!
     // Your backend: POST /api/digimall/afa-register
     // It calls Digi-mall: POST https://digi-mall.app/api/afa/register with your dealer API key
-    const res = await fetch(KRATIS_API('/api/digimall/afa-register'), {
+    const res = await kratisFetch('/api/digimall/afa-register', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({name, dob, phone, ghanaCard, region, occupation, location, fee:15})
