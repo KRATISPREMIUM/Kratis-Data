@@ -446,11 +446,13 @@ function KRATIS_API(path){
 async function kratisFetch(path, opts){
   const base = KRATIS_API(path);
   const variants = [base];
-  // /api/reloadly/giftcards -> /reloadly/giftcards
-  if(base.includes('/api/reloadly/')) variants.push(base.replace('/api/reloadly/','/reloadly/'));
-  // /api/reloadly/giftcards -> /giftcards  (and /api/utility -> /utility, etc.)
-  if(base.includes('/api/reloadly/')) variants.push(base.replace('/api/reloadly/','/'));
-  if(base.includes('/api/digimall/')) variants.push(base.replace('/api/digimall/','/digimall/'));
+  // Running backend may be the v15 file as-is: its Express routes START with /api,
+  // so the real URL is DOUBLE: .../api/api/reloadly/giftcards (function name + route)
+  if(base.includes('/api/reloadly/')) variants.push(base.replace('/api/reloadly/','/api/api/reloadly/'));
+  if(base.includes('/api/digimall/')) variants.push(base.replace('/api/digimall/','/api/api/digimall/'));
+  // Or the backend may use plain routes: .../api/giftcards
+  if(base.includes('/api/reloadly/')) variants.push(base.replace('/api/reloadly/','/api/'));
+  if(base.includes('/api/digimall/')) variants.push(base.replace('/api/digimall/','/api/'));
   let lastRes = null;
   for(const url of variants){
     try{
