@@ -516,6 +516,7 @@ function checkReloadly(){
   kratisFetch(`/api/reloadly/operator?phone=${encodeURIComponent(full)}&country=GH`).then(r=>r.json()).then(data=>{
     const ops = Array.isArray(data) ? data : (data.operators || data.content || []);
     const op = ops[0] || data;
+    window._intlOpId = op.operatorId || op.id || (data.operator && data.operator.id) || null;
     const name = op.operatorName || op.name || (data.operator && data.operator.name) || 'Operator';
     const amounts = op.suggestedAmounts || op.fixedAmounts || data.suggestedAmounts || [0.5,1,2,5];
     let html = '<div style="background:#111;border:1px solid #333;border-radius:10px;padding:12px;"><b style="color:#fff">'+name+'</b><br><small style="color:#888">'+full+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
@@ -523,15 +524,21 @@ function checkReloadly(){
     document.getElementById('reloadlyList').innerHTML = html;
   }).catch(e=>{ document.getElementById('reloadlyList').innerHTML = '<p style="color:#ff6b6b;">Could not reach backend. Check the black emulator window is open and the proxy is saved.</p>'; });
 }
-function buyIntlTopup(amt, opName, phone){
+async function buyIntlTopup(amt, opName, phone){
   amt = parseFloat(amt)||0;
   if(Number(WALLET||0) < amt) return alert('Wallet too low. Wallet: GHS ' + Number(WALLET||0).toFixed(2) + '. Top up first.');
-  if(!confirm('Buy $' + amt + ' airtime for ' + phone + ' (' + opName + ')?')) return;
-  WALLET = parseFloat((Number(WALLET||0)-amt).toFixed(2)); setWallet(WALLET);
-  const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:'Intl Airtime $'+amt, recipient:phone, amount:amt, amt:amt, price:amt, bal:WALLET, cat:'International', hist:'International', status:'Completed - Intl Airtime Ordered', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
-  try{ saveMyOrder(dep); }catch(e){}
-  try{ ORDERS.push(dep); persistMyOrders(); }catch(e){}
-  updateWalletUI(); alert('✅ Intl Airtime ordered for $' + amt + '. Check History.');
+  if(!window._intlOpId) { alert('⚠️ Operator not loaded from the real supplier. Wallet NOT charged. Check the supplier connection and try again.'); return; }
+  if(!confirm('Buy $' + amt + ' airtime for ' + phone + ' (' + opName + ')? Wallet will be charged ONLY if the supplier confirms.')) return;
+  try{
+    const res = await kratisFetch('/api/reloadly/topup', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({operatorId: window._intlOpId, amount: amt, phone: phone, countryCode: 'GH'})});
+    const out = await res.json().catch(()=>({}));
+    if(!res.ok || out.ok === false){ alert('❌ Supplier did NOT confirm. Wallet NOT charged.\n\nReason: ' + (out.error || ('HTTP ' + res.status))); return; }
+    WALLET = parseFloat((Number(WALLET||0)-amt).toFixed(2)); setWallet(WALLET);
+    const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:'Intl Airtime $'+amt, recipient:phone, amount:amt, amt:amt, price:amt, bal:WALLET, cat:'International', hist:'International', status:'Completed - Intl Airtime Ordered', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
+    try{ saveMyOrder(dep); }catch(e){}
+    try{ ORDERS.push(dep); persistMyOrders(); }catch(e){}
+    updateWalletUI(); alert('✅ Intl Airtime ordered for $' + amt + ' — supplier confirmed. Check History.');
+  }catch(e){ alert('❌ Could not reach supplier. Wallet NOT charged.'); }
 }
 </script>
 
@@ -591,6 +598,8 @@ async function loadGiftCards(){
     // TODO: Replace with your actual API endpoint
     const res = await kratisFetch(`/api/reloadly/giftcards?country=${country}&category=${category}&global=${globalProd}&search=${search}`);
     const data = await res.json();
+    if(!Array.isArray(data)) throw new Error((data && data.error) || 'Supplier did not return a card list');
+    window._giftReal = true;
     
     let html = '';
     data.forEach(card=>{
@@ -605,8 +614,10 @@ async function loadGiftCards(){
     });
     document.getElementById('giftGrid').innerHTML = html || '<p style="color:#aaa;">No gift cards found - try All Countries + Global products ON (like your video)</p>';
   } catch(e){
-    // Fallback demo like video - WITH PRICES (backend / GitHub Pages has no /api, so show real sell prices)
-    document.getElementById('giftGrid').innerHTML = [
+    // Fallback DEMO cards - shown ONLY when the real supplier cannot be reached.
+    // They do NOT buy on the supplier. buyGiftCard() blocks any charge for them (see below).
+    window._giftReal = false;
+    document.getElementById('giftGrid').innerHTML = '<p style="color:#ff6b6b;font-size:12px;grid-column:1/-1;text-align:center;">⚠️ Demo cards — real supplier not reachable right now (connection timed out). Buying is blocked until it reconnects, so your wallet will NOT be charged.</p>' + [
       ['airbnb','Airbnb US','From $10',10,'airbnb'],['Razer Gold GH','Razer Gold Global GH','From GHS 50',50,'razer'],
       ['Jawaker GH','Jawaker GH','From $5',5,'jawaker'],['ROBLOX','Roblox US','From $10',10,'roblox'],
       ['XBOX','Xbox US','From $10',10,'xbox'],['PUBG MOBILE','PUBG Mobile UC (Global) US','From $1',1,'pubg']
@@ -614,20 +625,38 @@ async function loadGiftCards(){
   }
 } // end loadGiftCards - closing brace restored
 function searchGiftCards(){ loadGiftCards(); }
-function buyGiftCard(id, name, minPrice){
+async function buyGiftCard(id, name, minPrice){
   name = name || id; minPrice = parseFloat(minPrice||0) || 0;
+  // DEMO GUARD: these 6 cards are not real supplier products. Never charge for them.
+  if(!window._giftReal){
+    alert('⚠️ This is a DEMO card. The real supplier is not reachable right now (connection timed out), so I will NOT charge your wallet.\n\nFix the supplier connection first, then the real cards will load and Buy will work for real.');
+    return;
+  }
   const amtStr = prompt('How much ' + name + ' do you want?\nEnter amount (minimum ' + minPrice + '):', String(minPrice||10));
   if(amtStr===null) return;
   const amt = parseFloat(amtStr);
   if(!amt || amt < minPrice) return alert('Enter an amount of at least ' + minPrice);
   if(Number(WALLET||0) < amt) return alert('Wallet too low. Wallet: GHS ' + Number(WALLET||0).toFixed(2) + '. Top up first.');
-  if(!confirm('Buy ' + name + ' for GHS ' + amt.toFixed(2) + '?\nWallet will be charged now.')) return;
-  WALLET = parseFloat((Number(WALLET||0)-amt).toFixed(2)); setWallet(WALLET);
-  const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:name, recipient:'Gift Card', amount:amt, amt:amt, price:amt, bal:WALLET, cat:'Gift Cards', hist:'Gift Cards', status:'Completed - Gift Card Ordered', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
-  try{ saveMyOrder(dep); }catch(e){}
-  ORDERS.push(dep); try{ persistMyOrders(); }catch(e){}
-  updateWalletUI(); try{ renderHistory(); }catch(e){}
-  alert('✅ ' + name + ' ordered for GHS ' + amt.toFixed(2) + '. Check History.');
+  const email = prompt('Send the gift card code to which email?', currentEmail()||'');
+  if(email===null) return;
+  if(!confirm('Buy ' + name + ' for GHS ' + amt.toFixed(2) + ' from the real supplier?\nWallet will be charged ONLY if the supplier confirms.')) return;
+  document.body.style.cursor = 'wait';
+  try{
+    const res = await kratisFetch('/api/reloadly/giftcards/order', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({productId: Number(id), quantity: 1, amount: amt, recipientEmail: email, senderName: 'Kratis'})});
+    const out = await res.json().catch(()=>({}));
+    if(!res.ok || out.ok === false){
+      alert('❌ Supplier did NOT confirm. Wallet NOT charged.\n\nReason: ' + (out.error || ('HTTP ' + res.status)) + '\n\nCheck your internet / supplier connection and try again.');
+      return;
+    }
+    WALLET = parseFloat((Number(WALLET||0)-amt).toFixed(2)); setWallet(WALLET);
+    const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:name, recipient:email, amount:amt, amt:amt, price:amt, bal:WALLET, cat:'Gift Cards', hist:'Gift Cards', status:'Completed - Gift Card Ordered', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
+    try{ saveMyOrder(dep); }catch(e){}
+    try{ ORDERS.push(dep); persistMyOrders(); }catch(e){}
+    updateWalletUI(); try{ renderHistory(); }catch(e){}
+    alert('✅ ' + name + ' ordered for GHS ' + amt.toFixed(2) + ' — supplier confirmed. Check History.');
+  }catch(e){
+    alert('❌ Could not reach supplier. Wallet NOT charged. Try again when the connection is back.');
+  }finally{ document.body.style.cursor = ''; }
 }
 
 document.getElementById('giftCountry')?.addEventListener('change', loadGiftCards);
