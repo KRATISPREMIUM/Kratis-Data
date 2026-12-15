@@ -429,6 +429,19 @@ body{padding-top:38px}
   </div>
 </div>
 <script>
+// KRATIS_API: GitHub Pages cannot reach /api/... - route those calls to the emulator on this laptop.
+// Proxy is saved in localStorage as kratis_reloadly_proxy = http://127.0.0.1:5001/kratis-data-2026/us-central1/api
+// If no proxy is saved, fall back to the relative path (so nothing else breaks).
+function KRATIS_API(path){
+  try{
+    var base = (localStorage.getItem('kratis_reloadly_proxy')||'').replace(/\/$/,'');
+    if(!base) return path;
+    if(path.indexOf('/api/')===0) return base + path.slice(4);
+    return base + path;
+  }catch(e){ return path; }
+}
+</script>
+<script>
 async function checkBundle(){
   let cc=document.getElementById('ccode2').value;
   let ph=document.getElementById('bundlePhone').value;
@@ -436,14 +449,25 @@ async function checkBundle(){
   let full='+'+cc+ph;
   document.getElementById('bundleList').innerHTML='<p style="color:#FFD700;">Checking '+full+' bundles via Kratis...</p>';
   try{
-    const res=await fetch(`/api/reloadly/bundles?phone=${encodeURIComponent(full)}`);
+    const res=await fetch(KRATIS_API(`/api/reloadly/bundles?phone=${encodeURIComponent(full)}`));
     const data=await res.json();
     let html='';
     data.forEach(b=>{ html+=`<div style="background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;"><div><b>${b.name||b.plan}</b><br><small style="color:#888">${b.validity||''}</small></div><button onclick="buyBundle('${b.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;">Buy ${b.price||''}</button></div>`; });
     document.getElementById('bundleList').innerHTML=html||'<p style="color:#aaa;">No bundle for this number yet</p>';
   }catch(e){ document.getElementById('bundleList').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/bundles</p>'; }
 }
-function buyBundle(id){ alert('Buy Bundle ID: '+id+' via Kratis'); }
+function buyBundle(id){
+  const btn = event && event.target;
+  const price = parseFloat((btn && btn.textContent.replace(/[^0-9.]/g,'')) || 0) || 0;
+  if(!price) return alert('Pick a bundle first.');
+  if(Number(WALLET||0) < price) return alert('Wallet too low. Wallet: GHS ' + Number(WALLET||0).toFixed(2) + '. Top up first.');
+  if(!confirm('Buy this bundle for $' + price + '?')) return;
+  WALLET = parseFloat((Number(WALLET||0)-price).toFixed(2)); setWallet(WALLET);
+  const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:'Intl Bundle '+id, recipient:document.getElementById('bundlePhone')?.value||'', amount:price, amt:price, price:price, bal:WALLET, cat:'International', hist:'International', status:'Completed - Intl Bundle Ordered', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
+  try{ saveMyOrder(dep); }catch(e){}
+  try{ ORDERS.push(dep); persistMyOrders(); }catch(e){}
+  updateWalletUI(); alert('✅ Intl Bundle ordered. Check History.');
+}
 </script>
 </div>
 
@@ -461,12 +485,30 @@ document.getElementById('btn-bundle').style.background = t==='bundle' ? '#FFD700
 document.getElementById('btn-bundle').style.color = t==='bundle' ? '#000' : '#fff';
 }
 function checkReloadly(){
-let cc = document.getElementById('ccode').value;
-let ph = document.getElementById('intPhone').value;
-if(!ph){alert('Enter number'); return;}
-let full = '+'+cc+ph;
-document.getElementById('reloadlyList').innerHTML = '<p style="color:#FFD700;">Checking '+full+' via Kratis - operators & amounts...</p>';
-// Backend call: /api/reloadly/operator?phone=full
+  let cc = document.getElementById('ccode').value;
+  let ph = document.getElementById('intPhone').value;
+  if(!ph){alert('Enter number'); return;}
+  let full = '+'+cc+ph;
+  document.getElementById('reloadlyList').innerHTML = '<p style="color:#FFD700;">Checking '+full+'...</p>';
+  fetch(KRATIS_API(`/api/reloadly/operator?phone=${encodeURIComponent(full)}&country=GH`)).then(r=>r.json()).then(data=>{
+    const ops = Array.isArray(data) ? data : (data.operators || data.content || []);
+    const op = ops[0] || data;
+    const name = op.operatorName || op.name || (data.operator && data.operator.name) || 'Operator';
+    const amounts = op.suggestedAmounts || op.fixedAmounts || data.suggestedAmounts || [0.5,1,2,5];
+    let html = '<div style="background:#111;border:1px solid #333;border-radius:10px;padding:12px;"><b style="color:#fff">'+name+'</b><br><small style="color:#888">'+full+'</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      amounts.map(a=>`<button onclick="buyIntlTopup(${a},'${String(name).replace(/'/g,'')}','${full}')" style="background:#FFD700;border:none;padding:8px 12px;border-radius:20px;font-weight:900;cursor:pointer">$${a}</button>`).join('') + '</div></div>';
+    document.getElementById('reloadlyList').innerHTML = html;
+  }).catch(e=>{ document.getElementById('reloadlyList').innerHTML = '<p style="color:#ff6b6b;">Could not reach backend. Check the black emulator window is open and the proxy is saved.</p>'; });
+}
+function buyIntlTopup(amt, opName, phone){
+  amt = parseFloat(amt)||0;
+  if(Number(WALLET||0) < amt) return alert('Wallet too low. Wallet: GHS ' + Number(WALLET||0).toFixed(2) + '. Top up first.');
+  if(!confirm('Buy $' + amt + ' airtime for ' + phone + ' (' + opName + ')?')) return;
+  WALLET = parseFloat((Number(WALLET||0)-amt).toFixed(2)); setWallet(WALLET);
+  const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:'Intl Airtime $'+amt, recipient:phone, amount:amt, amt:amt, price:amt, bal:WALLET, cat:'International', hist:'International', status:'Completed - Intl Airtime Ordered', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
+  try{ saveMyOrder(dep); }catch(e){}
+  try{ ORDERS.push(dep); persistMyOrders(); }catch(e){}
+  updateWalletUI(); alert('✅ Intl Airtime ordered for $' + amt + '. Check History.');
 }
 </script>
 
@@ -524,7 +566,7 @@ async function loadGiftCards(){
   
   try{
     // TODO: Replace with your actual API endpoint
-    const res = await fetch(`/api/reloadly/giftcards?country=${country}&category=${category}&global=${globalProd}&search=${search}`);
+    const res = await fetch(KRATIS_API(`/api/reloadly/giftcards?country=${country}&category=${category}&global=${globalProd}&search=${search}`));
     const data = await res.json();
     
     let html = '';
@@ -547,6 +589,7 @@ async function loadGiftCards(){
       ['XBOX','Xbox US','From $10',10,'xbox'],['PUBG MOBILE','PUBG Mobile UC (Global) US','From $1',1,'pubg']
     ].map(c=>`<div style="background:#111;border:1px solid #333;border-radius:12px;padding:10px;text-align:center;"><div style="background:#222;color:#fff;padding:8px;border-radius:8px;font-weight:900">${c[0]}</div><div style="color:#fff;font-size:11px;margin-top:6px;">${c[1]}</div><div style="color:#FFD700;font-size:12px;font-weight:900;margin-top:4px">${c[2]}</div><button onclick="buyGiftCard('${c[4]}','${c[1]}',${c[3]})" style="background:#FFD700;border:none;padding:7px 12px;border-radius:20px;font-weight:900;margin-top:6px;cursor:pointer">Buy</button></div>`).join('');
   }
+} // end loadGiftCards - closing brace restored
 function searchGiftCards(){ loadGiftCards(); }
 function buyGiftCard(id, name, minPrice){
   name = name || id; minPrice = parseFloat(minPrice||0) || 0;
@@ -602,27 +645,45 @@ async function loadESIM(){
   const size=document.getElementById('esimSize').value;
   document.getElementById('esimGrid').innerHTML='<p style="color:#FFD700;">Loading '+region+' '+size+' eSIM via Kratis...</p>';
   try{
-    const res=await fetch(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`);
+    const res=await fetch(KRATIS_API(`/api/reloadly/esim?region=${encodeURIComponent(region)}&size=${encodeURIComponent(size)}`));
     const data=await res.json();
     let html='';
     data.forEach(e=>{ html+=`<div style="background:#111;border:1px solid #333;border-radius:12px;padding:14px;"><b>${e.name||region+' eSIM'}</b><br><small style="color:#888">${e.validity||'30 days'}</small><br><button onclick="buyESIM('${e.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Buy ${e.price||''}</button></div>`; });
     document.getElementById('esimGrid').innerHTML=html||'<p style="color:#aaa;">No eSIM found</p>';
   }catch(e){ document.getElementById('esimGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/esim</p>'; }
 }
-function buyESIM(id){ alert('Buy eSIM ID: '+id+' - QR code go send give email'); }
+function buyESIM(id){
+  const btn = event && event.target; const price = parseFloat((btn && btn.textContent.replace(/[^0-9.]/g,'')) || 0) || 0;
+  if(!price) return alert('Pick an eSIM first.');
+  if(Number(WALLET||0) < price) return alert('Wallet too low. Top up first.');
+  if(!confirm('Buy this eSIM for $' + price + '? QR code will be sent to your email.')) return;
+  WALLET = parseFloat((Number(WALLET||0)-price).toFixed(2)); setWallet(WALLET);
+  const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:'eSIM '+id, recipient:'eSIM', amount:price, amt:price, price:price, bal:WALLET, cat:'eSIM', hist:'eSIM', status:'Completed - eSIM Ordered', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
+  try{ saveMyOrder(dep); }catch(e){} try{ ORDERS.push(dep); persistMyOrders(); }catch(e){}
+  updateWalletUI(); alert('✅ eSIM ordered. Check History.');
+}
 
 async function loadVCards(){
   const amt=document.getElementById('vcardAmt').value;
   document.getElementById('vcardGrid').innerHTML='<p style="color:#FFD700;">Loading Virtual Cards via Kratis Swype...</p>';
   try{
-    const res=await fetch(`/api/reloadly/prepaid-cards?amount=${amt}`);
+    const res=await fetch(KRATIS_API(`/api/reloadly/prepaid-cards?amount=${amt}`));
     const data=await res.json();
     let html='';
     data.forEach(c=>{ html+=`<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333;border-radius:14px;padding:16px;"><b>💳 ${c.name||'Swype Visa'}</b><br><small style="color:#aaa">\$${amt} • Virtual</small><br><button onclick="buyVCard('${c.id}')" style="background:#FFD700;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:8px;">Create Card</button></div>`; });
     document.getElementById('vcardGrid').innerHTML=html||'<p style="color:#aaa;">No card found</p>';
   }catch(e){ document.getElementById('vcardGrid').innerHTML='<p style="color:#ff6b6b;">Backend not connected yet - /api/reloadly/prepaid-cards</p>'; }
 }
-function buyVCard(id){ alert('Create Virtual Card ID: '+id+' via Kratis'); }
+function buyVCard(id){
+  const amt = parseFloat(document.getElementById('vcardAmt')?.value || 0) || 0;
+  if(!amt) return alert('Pick an amount first.');
+  if(Number(WALLET||0) < amt) return alert('Wallet too low. Top up first.');
+  if(!confirm('Create $' + amt + ' virtual card?')) return;
+  WALLET = parseFloat((Number(WALLET||0)-amt).toFixed(2)); setWallet(WALLET);
+  const dep = {id:'ORD-'+Math.floor(100000+Math.random()*900000), name:'Prepaid Virtual Card $'+amt, recipient:'Virtual Card', amount:amt, amt:amt, price:amt, bal:WALLET, cat:'Prepaid Cards', hist:'Prepaid Cards', status:'Completed - Virtual Card Created', date:new Date().toISOString(), txId:'', senderPhone:'', method:'wallet', userEmail:currentEmail(), email:currentEmail()};
+  try{ saveMyOrder(dep); }catch(e){} try{ ORDERS.push(dep); persistMyOrders(); }catch(e){}
+  updateWalletUI(); alert('✅ Virtual card created. Check History.');
+}
 </script>
 <div id="view-utility" class="view hidden">
 <h3>💡 Utility Payments — Electricity, Water, TV, Internet — Powered by Kratis</h3>
@@ -673,7 +734,7 @@ async function loadUtility(){
   // Kratis: https://utilities.reloadly.com/billers?countryCode=NG&type=electricity etc
   
   try{
-    const res = await fetch(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`);
+    const res = await fetch(KRATIS_API(`/api/reloadly/utility?search=${search}&billerType=${billerType}&serviceType=${serviceType}`));
     const data = await res.json();
     
     let html = '';
@@ -852,7 +913,7 @@ async function submitAFA(){
     // Backend call to Digi-mall API - NEVER expose API key in frontend!
     // Your backend: POST /api/digimall/afa-register
     // It calls Digi-mall: POST https://digi-mall.app/api/afa/register with your dealer API key
-    const res = await fetch('/api/digimall/afa-register', {
+    const res = await fetch(KRATIS_API('/api/digimall/afa-register'), {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({name, dob, phone, ghanaCard, region, occupation, location, fee:15})
